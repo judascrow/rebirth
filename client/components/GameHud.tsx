@@ -19,9 +19,9 @@ import {
   Volume2,
   VolumeX,
   X,
-  Zap,
 } from 'lucide-react';
 import { getMissionProgress, previewMove } from '../../shared/engine';
+import { TileKindIcon } from './BoardTiles';
 import { getBoardMap } from '../../shared/maps';
 import { CLAN_META } from '../../shared/types';
 import type { MovePreview, SanitizedGameState, Tile } from '../../shared/types';
@@ -72,8 +72,7 @@ function TileBadgeIcon({ tile }: { tile: Tile }) {
   const meta = describeTileTh(tile);
   return (
     <div className="tile-badge-icon" style={{ background: meta.bg }} aria-hidden="true">
-      {tile.kind === 'food' && <Sprout size={22} />}
-      {tile.kind === 'energy' && <Zap size={22} />}
+      <TileKindIcon kind={tile.kind} size={27} />
       {tile.kind === 'settlement' && <span>{tile.value}</span>}
     </div>
   );

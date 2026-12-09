@@ -1312,6 +1312,20 @@ function evaluateRoundTowerTokenEndgame(
 export function computeFinalScoring(state: GameState): GameOverSummary {
   const boardMap = getBoardMap(state.mapId);
   const spaceById = getSpaceMap(boardMap);
+  const incompleteSettlementScores = new Map<string, number>();
+  const blockedSpaces = new Set(state.blockedSpaceIds);
+
+  for (const group of boardMap.settlementGroups) {
+    const playableSpaces = group.spaceIds.filter((id) => !blockedSpaces.has(id));
+    if (playableSpaces.every((id) => state.boardPlacements[id])) continue;
+
+    for (const id of playableSpaces) {
+      const placed = state.boardPlacements[id];
+      if (placed?.tile.kind !== 'settlement') continue;
+      const previousScore = incompleteSettlementScores.get(placed.ownerId) ?? 0;
+      incompleteSettlementScores.set(placed.ownerId, previousScore + placed.tile.value);
+    }
+  }
 
   const scores: FinalPlayerScore[] = state.playerOrder.map((pid) => {
     const player = state.players[pid];
@@ -1337,14 +1351,16 @@ export function computeFinalScoring(state: GameState): GameOverSummary {
     }));
     const roundTowerEndgameScore = roundTowerDetails.reduce((s, d) => s + d.points, 0);
 
+    const incompleteSettlementScore = incompleteSettlementScores.get(pid) ?? 0;
     const totalScore =
-      player.score + castleScore + secretMissionScore + roundTowerEndgameScore;
+      player.score + incompleteSettlementScore + castleScore + secretMissionScore + roundTowerEndgameScore;
 
     return {
       playerId: pid,
       playerName: player.name,
       clan: player.clan,
       inGameScore: player.score,
+      incompleteSettlementScore,
       castleScore,
       castleCount,
       secretMissionScore,

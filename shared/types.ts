@@ -271,6 +271,7 @@ export interface FinalPlayerScore {
   playerName: string;
   clan: ClanColor;
   inGameScore: number;
+  incompleteSettlementScore: number;
   castleScore: number;
   castleCount: number;
   secretMissionScore: number;

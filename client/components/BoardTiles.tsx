@@ -1,4 +1,5 @@
 import React from 'react';
+import { House, Wheat, Zap } from 'lucide-react';
 import {
   CLAN_META,
   type CastleState,
@@ -10,7 +11,23 @@ import {
   type Tile,
 } from '../../shared/types';
 
-/** Compute pointy-top hex polygon points string centered at (0, 0) */
+export function TileKindIcon({ kind, size, x, y }: {
+  kind: Tile['kind'];
+  size: number;
+  x?: number;
+  y?: number;
+}) {
+  const Icon = { food: Wheat, energy: Zap, settlement: House }[kind];
+  return <Icon x={x} y={y} size={size} color="#fffdf1" strokeWidth={2.5} aria-hidden="true" />;
+}
+
+function BoardSprite({ name, size, y = 0 }: { name: string; size: number; y?: number }) {
+  return (
+    <image href={`/art/${name}.png`} x={-size / 2} y={y - size / 2} width={size} height={size} />
+  );
+}
+
+/** Compute pointy-top hex polygon points string centered at (0, 0). */
 export function hexPointsString(radius: number): string {
   const pts: string[] = [];
   for (let i = 0; i < 6; i++) {
@@ -361,19 +378,7 @@ export const LandmarkArtwork: React.FC<LandmarkArtworkProps> = ({
             opacity={0.85}
           />
         )}
-        {/* Stone Keep */}
-        <path
-          d={`M ${-12 * s} ${11 * s} L ${-12 * s} ${-3 * s} L ${-8 * s} ${-3 * s} L ${-8 * s} ${-7 * s} L ${-4 * s} ${-7 * s} L ${-4 * s} ${-3 * s} L ${4 * s} ${-3 * s} L ${4 * s} ${-7 * s} L ${8 * s} ${-7 * s} L ${8 * s} ${-3 * s} L ${12 * s} ${-3 * s} L ${12 * s} ${11 * s} Z`}
-          fill="#E5DEC9"
-          stroke="#4F493F"
-          strokeWidth={1.4 * s}
-          strokeLinejoin="round"
-        />
-        {/* Gate */}
-        <path
-          d={`M ${-3.5 * s} ${11 * s} L ${-3.5 * s} ${4 * s} A ${3.5 * s} ${3.5 * s} 0 0 1 ${3.5 * s} ${4 * s} L ${3.5 * s} ${11 * s} Z`}
-          fill="#5B4D3E"
-        />
+        <BoardSprite name="castle" size={36 * s} />
         {/* Flagpole & Clan Crest Banner */}
         <line
           x1={0}
@@ -420,17 +425,7 @@ export const LandmarkArtwork: React.FC<LandmarkArtworkProps> = ({
     const clanMeta = cathedral?.claimedByClan ? CLAN_META[cathedral.claimedByClan] : null;
     return (
       <g pointerEvents="none">
-        {/* Cathedral Arch & Spire */}
-        <path
-          d={`M ${-11 * s} ${11 * s} L ${-11 * s} ${-1 * s} L ${-4 * s} ${-1 * s} L 0 ${-15 * s} L ${4 * s} ${-1 * s} L ${11 * s} ${-1 * s} L ${11 * s} ${11 * s} Z`}
-          fill="#F6F0FA"
-          stroke="#5C4473"
-          strokeWidth={1.4 * s}
-          strokeLinejoin="round"
-        />
-        {/* Rose window */}
-        <circle cx={0} cy={4 * s} r={4.5 * s} fill="#8E5AB5" stroke="#5C4473" strokeWidth={1 * s} />
-        <circle cx={0} cy={4 * s} r={1.8 * s} fill="#FDE68A" />
+        <BoardSprite name="cathedral" size={36 * s} />
         {/* Claimed seal */}
         {clanMeta ? (
           <g transform={`translate(${11 * s}, ${-10 * s})`}>
@@ -462,23 +457,7 @@ export const LandmarkArtwork: React.FC<LandmarkArtworkProps> = ({
 
     return (
       <g pointerEvents="none">
-        {/* Irish Round Tower silhouette */}
-        <path
-          d={`M ${-6.5 * s} ${12 * s} L ${-5 * s} ${-7 * s} L ${5 * s} ${-7 * s} L ${6.5 * s} ${12 * s} Z`}
-          fill="#D4CEC0"
-          stroke="#3E4E3D"
-          strokeWidth={1.4 * s}
-          strokeLinejoin="round"
-        />
-        {/* Conical cap */}
-        <path
-          d={`M ${-6.5 * s} ${-7 * s} L 0 ${-17 * s} L ${6.5 * s} ${-7 * s} Z`}
-          fill="#4A6B4A"
-          stroke="#2E472E"
-          strokeWidth={1.3 * s}
-          strokeLinejoin="round"
-        />
-        <rect x={-1.8 * s} y={-2 * s} width={3.6 * s} height={5 * s} rx={1.5 * s} fill="#465445" />
+        <BoardSprite name="round_tower" size={34 * s} y={-4 * s} />
 
         {/* Bonus Token Badge */}
         {clanMeta ? (
@@ -570,89 +549,13 @@ export const PlacedTileArtwork: React.FC<TileSymbolProps> = ({
         strokeWidth={1}
       />
 
-      {tile.kind === 'food' && (
-        <g>
-          {/* Solarpunk greenhouse dome + golden wheat */}
-          <path
-            d={`M ${-13 * s} ${7 * s} A ${13 * s} ${12 * s} 0 0 1 ${13 * s} ${7 * s} Z`}
-            fill="#E9F7CA"
-            fillOpacity={0.92}
-            stroke={meta.darkColor}
-            strokeWidth={1.2 * s}
-          />
-          {/* Greenhouse ribs */}
-          <path
-            d={`M 0 ${-5 * s} L 0 ${7 * s} M ${-7 * s} ${-2 * s} L ${-5 * s} ${7 * s} M ${7 * s} ${-2 * s} L ${5 * s} ${7 * s}`}
-            stroke="#5D8C34"
-            strokeWidth={1.1 * s}
-            opacity={0.7}
-          />
-          {/* Golden crop sheaf */}
-          <path
-            d={`M ${-9 * s} ${11 * s} Q 0 ${8 * s} ${9 * s} ${11 * s}`}
-            fill="none"
-            stroke="#FDE047"
-            strokeWidth={3.2 * s}
-            strokeLinecap="round"
-          />
-          <circle cx={0} cy={-9 * s} r={3.5 * s} fill="#84CC16" stroke="#FFFFFF" strokeWidth={1} />
-        </g>
-      )}
-
-      {tile.kind === 'energy' && (
-        <g>
-          {/* Solar panel + Wind turbine */}
-          <polygon
-            points={`${-12 * s},${10 * s} ${-8 * s},${2 * s} ${4 * s},${2 * s} ${0},${10 * s}`}
-            fill="#0EA5E9"
-            stroke="#E0F2FE"
-            strokeWidth={1.1 * s}
-          />
-          <line x1={-6 * s} y1={2 * s} x2={-10 * s} y2={10 * s} stroke="#BAE6FD" strokeWidth={0.9 * s} />
-          <line x1={-2 * s} y1={2 * s} x2={-5 * s} y2={10 * s} stroke="#BAE6FD" strokeWidth={0.9 * s} />
-
-          {/* Wind turbine tower & 3 blades */}
-          <line
-            x1={6 * s}
-            y1={11 * s}
-            x2={6 * s}
-            y2={-6 * s}
-            stroke="#FFFFFF"
-            strokeWidth={2.2 * s}
-            strokeLinecap="round"
-          />
-          <g transform={`translate(${6 * s}, ${-6 * s})`}>
-            <path d={`M 0 0 L ${-2 * s} ${-10 * s} L ${1.5 * s} ${-9 * s} Z`} fill="#FFFFFF" />
-            <path d={`M 0 0 L ${9.5 * s} ${4.5 * s} L ${7 * s} ${7 * s} Z`} fill="#FFFFFF" />
-            <path d={`M 0 0 L ${-8 * s} ${5.5 * s} L ${-9 * s} ${2 * s} Z`} fill="#FFFFFF" />
-            <circle cx={0} cy={0} r={2.2 * s} fill="#FACC15" />
-          </g>
-        </g>
-      )}
+      <circle r={18 * s} fill="#173228" stroke="#fffdf1" strokeWidth={1.3 * s} />
+      <TileKindIcon kind={tile.kind} size={27 * s} x={-13.5 * s} y={-13.5 * s} />
 
       {tile.kind === 'settlement' && (
         <g>
-          {/* Warm Solarpunk Cottage(s) */}
-          <g transform={`translate(0, ${-4.5 * s})`}>
-            <path
-              d={`M ${-11 * s} ${6 * s} L ${-11 * s} ${-2 * s} L 0 ${-11 * s} L ${11 * s} ${-2 * s} L ${11 * s} ${6 * s} Z`}
-              fill="#FFFDF5"
-              stroke={meta.darkColor}
-              strokeWidth={1.3 * s}
-              strokeLinejoin="round"
-            />
-            <path
-              d={`M ${-13 * s} ${-1.5 * s} L 0 ${-12.5 * s} L ${13 * s} ${-1.5 * s}`}
-              fill="none"
-              stroke="#FDE68A"
-              strokeWidth={2.5 * s}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <rect x={-3 * s} y={0} width={6 * s} height={6 * s} rx={1 * s} fill={meta.color} />
-          </g>
           {/* Bold readable influence number 1-4 */}
-          <g transform={`translate(0, ${9 * s})`}>
+          <g transform={`translate(${14 * s}, ${14 * s})`}>
             <circle
               cx={0}
               cy={0}

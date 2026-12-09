@@ -589,6 +589,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       className="rb-board-wrap"
+      data-map={boardMap.id}
       style={{ cursor: isPanning ? 'grabbing' : 'grab' }}
     >
       {/* Self-contained styles & SVG animations for tactile board feel */}
@@ -778,8 +779,8 @@ export const HexBoard: React.FC<HexBoardProps> = ({
         <BoardSvgDefs />
 
         {/* Ocean Background */}
-        <rect x="0" y="0" width="100%" height="100%" fill="url(#ocean-bg)" />
-        <rect x="0" y="0" width="100%" height="100%" fill="url(#sea-waves)" />
+        <rect x="0" y="0" width="100%" height="100%" fill="url(#ocean-bg)" opacity={0.36} />
+        <rect x="0" y="0" width="100%" height="100%" fill="url(#sea-waves)" opacity={0.2} />
 
         {/* World Pan & Zoom Group */}
         <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>

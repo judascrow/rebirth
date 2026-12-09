@@ -19,6 +19,44 @@ function makeSpaceMap(spaces: HexSpace[]) {
 }
 
 describe('Rebirth Game Engine', () => {
+  it('scores only tiles in incomplete settlements at game end on both maps', () => {
+    for (const map of [SCOTLAND_MAP, IRELAND_MAP]) {
+      const state = createInitialGameState({
+        roomCode: 'SCORE',
+        mapId: map.id,
+        seed: 1,
+        players: [
+          { id: 'a', name: 'A', clan: 'red' },
+          { id: 'b', name: 'B', clan: 'blue' },
+        ],
+      });
+      const availableGroups = map.settlementGroups.filter(
+        (group) => group.spaceIds.every((id) => !state.blockedSpaceIds.includes(id))
+      );
+      const partial = availableGroups.find((group) => group.size === 3)!;
+      const full = availableGroups.find((group) => group.size === 1)!;
+      state.players.a.secretMissions = [];
+      state.players.b.secretMissions = [];
+      state.boardPlacements[partial.spaceIds[0]] = {
+        tile: { id: 'a1', kind: 'settlement', value: 3 },
+        ownerId: 'a', clan: 'red', placedTurn: 1,
+      };
+      state.boardPlacements[partial.spaceIds[1]] = {
+        tile: { id: 'b1', kind: 'settlement', value: 2 },
+        ownerId: 'b', clan: 'blue', placedTurn: 2,
+      };
+      state.boardPlacements[full.spaceIds[0]] = {
+        tile: { id: 'a2', kind: 'settlement', value: 4 },
+        ownerId: 'a', clan: 'red', placedTurn: 3,
+      };
+      state.players.a.score = 4;
+
+      const result = computeFinalScoring(state);
+      expect(result.standings.map((row) => row.incompleteSettlementScore)).toEqual([3, 2]);
+      expect(result.standings.map((row) => row.totalScore)).toEqual([7, 2]);
+    }
+  });
+
   it('initializes 2P, 3P, and 4P tile counts and blocked spaces accurately', () => {
     const s2 = createInitialGameState({
       roomCode: 'TEST2P',

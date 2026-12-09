@@ -119,6 +119,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   <th>อันดับ</th>
                   <th>ผู้เล่น / ตระกูล</th>
                   <th>คะแนนระหว่างเกม</th>
+                  <th>ชุมชนที่ยังไม่เต็ม</th>
                   <th>ปราสาท</th>
                   {gameState.mapId === 'scotland' ? <th>ภารกิจลับ</th> : <th>โบนัสหอคอยกลม</th>}
                   <th>คะแนนรวม</th>
@@ -150,6 +151,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                         </div>
                       </td>
                       <td>{row.inGameScore}</td>
+                      <td>{row.incompleteSettlementScore}</td>
                       <td>
                         {row.castleScore}{' '}
                         <span style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>

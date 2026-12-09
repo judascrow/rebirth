@@ -89,6 +89,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const [selectedClan, setSelectedClan] = useState<ClanColor>('red');
   const [selectedMap, setSelectedMap] = useState<MapId>('scotland');
   const [copiedInvite, setCopiedInvite] = useState(false);
+  const inviteUrl = lobby ? new URL(`?room=${lobby.roomCode}`, window.location.href).href : '';
+  const isLocalhost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
 
   const connectionLabel =
     status === 'online'
@@ -110,8 +112,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   };
 
   const handleCopyInvite = async () => {
-    if (!lobby) return;
-    const inviteUrl = `${window.location.origin}/?room=${lobby.roomCode}`;
+    if (!inviteUrl) return;
     try {
       await navigator.clipboard.writeText(inviteUrl);
       setCopiedInvite(true);
@@ -174,6 +175,18 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       {copiedInvite ? 'คัดลอกลิงก์เชิญแล้ว!' : 'คัดลอกลิงก์เชิญ'}
                     </button>
                   </div>
+                  <input
+                    className="input-field lobby-invite-link"
+                    aria-label="ลิงก์เชิญเข้าห้อง"
+                    value={inviteUrl}
+                    readOnly
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                  {isLocalhost && (
+                    <p className="lobby-invite-help">
+                      เล่นผ่าน Wi-Fi เดียวกัน ให้เปิดเกมผ่าน IP ของเครื่องเซิร์ฟเวอร์ก่อนคัดลอกลิงก์
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -193,7 +206,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                     เริ่มเกม ({lobby.players.length}/4 คน)
                   </button>
                 ) : (
-                  <span className="tag-pill tag-host" style={{ padding: '8px 14px', fontSize: '0.9rem' }}>
+                    <span className="tag-pill tag-host" style={{ padding: '8px 14px', fontSize: '0.9rem' }}>
                     <Sparkles size={15} />
                     รอหัวหน้าห้องเริ่มเกม...
                   </span>
@@ -318,6 +331,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         onClick={() => isHost && onSelectMap(mapKey)}
                         className={`map-card ${isSelected ? 'selected' : ''} ${!isHost ? 'readonly' : ''}`}
                       >
+                        <img className="lobby-map-art" src={`/art/${mapKey}.jpg`} alt="" />
                         <span className={`map-card-badge ${mapKey}`}>{info.badgeTh}</span>
                         <h3 style={{ fontSize: '1.08rem', fontWeight: 700 }}>{info.nameTh}</h3>
                         <p style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
@@ -389,8 +403,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       id="room-code-input"
                       type="text"
                       className="input-field"
-                      maxLength={8}
-                      placeholder="เช่น AB12"
+                      maxLength={5}
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      placeholder="เช่น AB234"
                       style={{ textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 700 }}
                       value={roomCodeInput}
                       onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
@@ -488,6 +504,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       gap: 6,
                     }}
                   >
+                    <img className="lobby-map-art" src={`/art/${mapKey}.jpg`} alt="" />
                     <span className={`map-card-badge ${mapKey}`}>{info.badgeTh}</span>
                     <h3 style={{ fontSize: '1.04rem', fontWeight: 700 }}>{info.nameTh}</h3>
                     <ul className="map-feature-list">
