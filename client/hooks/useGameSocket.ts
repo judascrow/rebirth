@@ -124,8 +124,22 @@ export function useGameSocket(): UseGameSocketResult {
       setStatus('connecting');
 
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws`;
-      const ws = new WebSocket(wsUrl);
+      const configuredUrl = import.meta.env.VITE_WS_URL?.trim();
+      let ws: WebSocket;
+      try {
+        const wsUrl = new URL(configuredUrl || `${protocol}//${window.location.host}/ws`);
+        if (
+          !['ws:', 'wss:'].includes(wsUrl.protocol) ||
+          (protocol === 'wss:' && wsUrl.protocol !== 'wss:')
+        ) {
+          throw new Error('Invalid WebSocket protocol');
+        }
+        ws = new WebSocket(wsUrl);
+      } catch {
+        setStatus('offline');
+        setErrorMessage('ตั้งค่า URL ของเซิร์ฟเวอร์เกมไม่ถูกต้อง เว็บไซต์ HTTPS ต้องใช้ปลายทาง wss://');
+        return;
+      }
       wsRef.current = ws;
 
       ws.onopen = () => {

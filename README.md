@@ -87,6 +87,18 @@ bun run start
 
 ## การ Deploy ขึ้น Cloud
 
+### Netlify สำหรับ frontend
+
+ใน Netlify ไปที่ **Project configuration → Developer settings → Continuous deployment**
+
+1. เชื่อมไซต์กับ GitHub repository `judascrow/rebirth` และตั้ง production branch เป็น `main`
+2. ตั้ง `VITE_WS_URL` ใน Environment variables ให้ใช้ได้ระหว่าง Builds โดยใส่ URL WebSocket แบบเต็มของเซิร์ฟเวอร์ Bun เช่น `wss://game.example.com/ws`
+3. Trigger deploy ครั้งแรกจากหน้า Deploys หาก commit ถูก push ก่อนเชื่อม repository หรือตั้งตัวแปร หลังจากนั้นทุก push ไปที่ `main` จะ build และ deploy อัตโนมัติ
+
+ไฟล์ `netlify.toml` กำหนดให้ Netlify รัน `bun run build` และ publish โฟลเดอร์ `dist` เมื่อแก้ `VITE_WS_URL` ให้ deploy ใหม่เพื่อให้ Vite อ่านค่าล่าสุดตอน build
+
+เซิร์ฟเวอร์ Bun ต้องเปิดให้เชื่อมต่อผ่าน TLS และรองรับ WebSocket upgrade ที่ `/ws` เว็บไซต์ Netlify ใช้ HTTPS จึงต้องเชื่อมผ่าน `wss://` หากรัน frontend และ Bun จากโดเมนเดียวกัน เช่น Docker หรือ Vite dev proxy ให้เว้นค่านี้ไว้เพื่อใช้ `/ws` ของโดเมนหน้าเว็บอัตโนมัติ
+
 โปรเจกต์รองรับการ Deploy แบบ Single-Server (Bun เสิร์ฟทั้งไฟล์ Static ใน `dist/` และ WebSocket `/ws` บนพอร์ต `PORT` หรือค่าเริ่มต้น `3001`)
 
 ### Docker
