@@ -560,4 +560,42 @@ describe('Rebirth Game Engine', () => {
     state.boardPlacements['0,0'] = { tile, ownerId: 'p1', clan: 'red', placedTurn: 4 };
     expect(evaluateMissionCondition(mission, state, 'p1').completed).toBe(true);
   });
+
+  it('previews and awards each expansion placement bonus once', () => {
+    const cases = [
+      { mapId: 'thailand', target: '0,0', kind: 'food', supports: [['-1,0', 'food'], ['1,0', 'food']], points: 4 },
+      { mapId: 'iceland', target: '4,-4', kind: 'energy', supports: [
+        ['0,-4', 'energy'], ['1,-4', 'energy'], ['2,-4', 'energy'],
+        ['3,-4', 'energy'], ['4,-3', 'energy'], ['5,-3', 'energy'],
+      ], points: 4 },
+      { mapId: 'dubai', target: '0,-4', kind: 'settlement', supports: [['1,-4', 'food'], ['1,-5', 'energy']], points: 3 },
+    ] as const;
+
+    for (const { mapId, target, kind, supports, points } of cases) {
+      const state = createInitialGameState({
+        roomCode: 'BONUS',
+        mapId,
+        seed: 1,
+        players: [
+          { id: 'p1', name: 'A', clan: 'red' },
+          { id: 'p2', name: 'B', clan: 'blue' },
+        ],
+      });
+      state.players.p1.handTile = { id: 'new', kind, value: 1 };
+      for (const [spaceId, supportKind] of supports) {
+        state.boardPlacements[spaceId] = {
+          ownerId: 'p1', clan: 'red', placedTurn: 1,
+          tile: { id: spaceId, kind: supportKind, value: 1 },
+        };
+      }
+      const preview = previewMove(state, 'p1', target);
+      expect(preview.isLegal).toBe(true);
+      expect(preview.mapBonuses?.map((bonus) => bonus.points)).toEqual([points]);
+
+      const next = applyMove(state, 'p1', target);
+      expect(next.players.p1.score).toBe(preview.totalPointsForActivePlayer);
+      expect(next.actionLog[0].scoreAwards?.filter((award) => award.category === 'mapBonus'))
+        .toEqual([{ playerId: 'p1', category: 'mapBonus', points }]);
+    }
+  });
 });

@@ -37,6 +37,7 @@ export interface HexSpace {
   roundTowerId?: string;
   blockedIn23P?: boolean;
   isPort?: boolean;
+  isGeothermal?: boolean;
   isOffshore?: boolean;
   isLandmark?: boolean;
   isHillOfTara?: boolean;
@@ -208,7 +209,7 @@ export interface SanitizedPlayerState {
   isConnected: boolean;
 }
 
-export type InGameScoreCategory = 'food' | 'energy' | 'settlement' | 'coastal' | 'publicMission' | 'roundTower';
+export type InGameScoreCategory = 'food' | 'energy' | 'settlement' | 'coastal' | 'publicMission' | 'roundTower' | 'mapBonus';
 
 export interface InGameScoreAward {
   playerId: string;
@@ -261,6 +262,7 @@ export interface MovePreview {
   farmClusterPoints: number;
   farmClusterSpaceIds: string[];
   portOrOffshorePoints: number;
+  mapBonuses?: Array<{ labelTh: string; points: number; spaceIds: string[] }>;
   settlementCompletions: SettlementAwardPreview[];
   castleChanges: CastleChangePreview[];
   cathedralClaimed?: {

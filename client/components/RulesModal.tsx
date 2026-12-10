@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import type { MapId } from '../../shared/types';
+import { EXPANSION_PLACEMENT_RULES_TH } from '../../shared/expansionBonuses';
 
 interface RulesModalProps {
   isOpen: boolean;
@@ -82,6 +83,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
           {activeTab === 'dubai' && (
             <div className="rule-box">
               <h4>ดูไบ · มหานครกลางทะเลทราย</h4>
+              <p><strong>{EXPANSION_PLACEMENT_RULES_TH.dubai}</strong></p>
               <p>วางเหมืองแร่หรือบ่อน้ำมันในพื้นที่ชนิดเดียวกันหรือช่องทะเลทรายว่าง แล้วรับคะแนนตามขนาดกลุ่มของคุณที่เชื่อมกัน ท่าเรือให้เพิ่ม 1 คะแนน</p>
               <p>วางอาคารในเขตก่อสร้าง เมื่อครบทุกช่องระบบจะจัดอันดับตามอิทธิพลของอาคาร เขต 4 ช่องให้ 12 / 8 / 5 คะแนน หรือ 25 คะแนนหากครองเดี่ยว</p>
               <p>ภารกิจลับของดูไบเน้นการผลิต การก่อสร้าง และการส่งออก หากคะแนนรวมเท่ากัน ผู้ที่ครองป้อมมากกว่าจะชนะ</p>
@@ -91,6 +93,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
           {(activeTab === 'thailand' || activeTab === 'iceland') && (
             <div className="rule-box">
               <h4>{activeTab === 'thailand' ? 'ลุ่มน้ำเจ้าพระยา' : 'วงแหวนภูเขาไฟ'}</h4>
+              <p><strong>{EXPANSION_PLACEMENT_RULES_TH[activeTab]}</strong></p>
               {activeTab === 'thailand' ? (
                 <p>แม่น้ำแบ่งกระดานเป็นสองฝั่ง มีท่าข้ามสามแห่งที่วางไทล์ฟาร์มได้และให้โบนัส +1 คะแนน</p>
               ) : (

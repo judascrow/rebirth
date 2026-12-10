@@ -2,7 +2,7 @@ import { hexKey } from '../hex';
 import type { BoardMap, HexSpace, SettlementGroup, TerrainType } from '../types';
 
 const terrainBySymbol: Record<string, TerrainType> = {
-  f: 'food', e: 'energy', '-': 'blank', '+': 'blank',
+  f: 'food', e: 'energy', g: 'energy', '-': 'blank', '+': 'blank',
   '#': 'castle', '!': 'cathedral',
   '1': 'settlement', '2': 'settlement', '3': 'settlement',
 };
@@ -34,6 +34,7 @@ function buildExpansion(
         castleId: symbol === '#' ? `${meta.id}-fort-${id}` : undefined,
         cathedralId: symbol === '!' ? `${meta.id}-temple-${id}` : undefined,
         isPort: symbol === '+',
+        isGeothermal: symbol === 'g',
       });
       if (settlementGroupId) {
         const group = groups.get(settlementGroupId) ?? [];
@@ -97,26 +98,28 @@ export const ICELAND_MAP = buildExpansion({
   descriptionTh: 'เชื่อมแหล่งพลังงานตามชายฝั่งรอบเขตภูเขาไฟกลางเกาะ',
 }, [
   '.111ff222e.',
-  '...fe-f....',
-  '.e11ef-22e.',
+  '...fe-e....',
+  '.e11e--22e.',
   'ef!ef#fe!-e',
-  'f11ee-f222f',
-  'e#fe...ee!f',
-  'e11.....22f',
-  'e!f.....f#e',
+  'f11ge-e-22f',
+  'e--e...eg!f',
+  'e11.....-2f',
+  'e!f.....-#e',
   'fe-.....e-e',
-  'e#f.....!!e',
-  'f11.....22f',
+  'e#g.....!!e',
+  'f11.....22-',
   'e!fe...fe#e',
-  'e111f-222fe',
+  'e111--222fg',
   'ef#e-ee!fef',
   '.e11f-f22e.',
   '...e-fe....',
-  '.11fff22ee.',
+  '.11fff22ee3',
 ], {
   '-2,-4': 'ลานพลังงานฝั่งตะวันตก',
   '5,4': 'ลานพลังงานฝั่งตะวันออก',
-  '-4,-3': 'ป้อมชายฝั่งเหนือ',
+  '3,-3': 'สถานีความร้อนเหนือ',
+  '-3,1': 'สถานีความร้อนใต้',
+  '-5,-3': 'ทางผ่านชายฝั่งเหนือ',
   '4,3': 'ป้อมชายฝั่งใต้',
 });
 
@@ -130,12 +133,12 @@ export const DUBAI_MAP = buildExpansion({
   '.f11f.e22e.',
   'ff!ef.e#ee-',
   'f111f+e222e',
-  'f#ef-.e!eef',
+  'f#eef.ef!ef',
   'f11ef+ee22e',
-  'f11ff.f222e',
+  'f11ef.fe22e',
   'f1111+2222e',
-  'ef!ff.f#eef',
-  'e11fe+e222f',
+  'ef!ef.f#fef',
+  'e11fe+f222e',
   'fe#ff.e!eef',
   'f111f+e222e',
   'e-!ff.e#-ee',

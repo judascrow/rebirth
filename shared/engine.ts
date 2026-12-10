@@ -11,6 +11,7 @@ import {
   maxTargetsConnectedByPlayer,
 } from './hex';
 import { getBoardMap } from './maps';
+import { getExpansionBonuses } from './expansionBonuses';
 import type {
   ActionLogEntry,
   BoardMap,
@@ -47,6 +48,7 @@ export interface CreateGameOptions {
   players: Array<{ id: string; name: string; clan: ClanColor }>;
   seed?: number;
   rng?: () => number;
+  randomizePlayerOrder?: boolean;
 }
 
 export function createSeededRng(seed: number): () => number {
@@ -221,8 +223,9 @@ export function createInitialGameState(options: CreateGameOptions): GameState {
 
   const players: Record<string, PlayerState> = {};
   const playerOrder: string[] = [];
+  const orderedPlayers = options.randomizePlayerOrder ? shuffle(inputPlayers, rng) : inputPlayers;
 
-  inputPlayers.forEach((p, idx) => {
+  orderedPlayers.forEach((p, idx) => {
     const { handTile, tileBag, removedTilesCount } = preparePlayerTiles(
       p.id,
       inputPlayers.length,
@@ -803,6 +806,11 @@ export function previewMove(
   let settlementPointsForActive = 0;
   const highlights = new Set<string>(farmClusterSpaceIds);
   highlights.add(spaceId);
+  const mapBonuses = getExpansionBonuses(boardMap, spaceById, simPlacements, spaceId, farmClusterSpaceIds);
+  const mapBonusPoints = mapBonuses.reduce((sum, bonus) => sum + bonus.points, 0);
+  for (const bonus of mapBonuses) {
+    bonus.spaceIds.forEach((id) => highlights.add(id));
+  }
 
   if (tile.kind === 'settlement' && targetSpace.settlementGroupId) {
     const group = boardMap.settlementGroups.find((g) => g.id === targetSpace.settlementGroupId);
@@ -947,6 +955,7 @@ export function previewMove(
   const totalPointsForActivePlayer =
     farmClusterPoints +
     portOrOffshorePoints +
+    mapBonusPoints +
     settlementPointsForActive +
     roundTowerImmediatePts +
     publicMissionPts;
@@ -955,10 +964,11 @@ export function previewMove(
     spaceId,
     tile,
     isLegal: true,
-    immediatePoints: farmClusterPoints + portOrOffshorePoints,
+    immediatePoints: farmClusterPoints + portOrOffshorePoints + mapBonusPoints,
     farmClusterPoints,
     farmClusterSpaceIds,
     portOrOffshorePoints,
+    mapBonuses,
     settlementCompletions,
     castleChanges,
     cathedralClaimed,
@@ -1039,6 +1049,11 @@ export function applyMove(state: GameState, playerId: string, spaceId: string): 
     awardPoints(playerId, 'coastal', preview.portOrOffshorePoints);
     const bonusLabel = targetSpace.isPort ? 'ท่าเรือ' : 'นอกชายฝั่ง';
     breakdownTh.push(`พื้นที่${bonusLabel} (+${preview.portOrOffshorePoints})`);
+  }
+
+  for (const bonus of preview.mapBonuses ?? []) {
+    awardPoints(playerId, 'mapBonus', bonus.points);
+    breakdownTh.push(`${bonus.labelTh} (+${bonus.points})`);
   }
 
   // 2. Settlement completions (can award points to multiple players)

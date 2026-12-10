@@ -353,15 +353,15 @@ select {
 }
 
 .rb-board-wrap[data-map='thailand'] {
-  background: radial-gradient(ellipse, #b4e7d3, #6fbace);
+  background: #b4e7d3 url('/art/thailand.jpg') center / cover;
 }
 
 .rb-board-wrap[data-map='iceland'] {
-  background: radial-gradient(ellipse, #bfcedd, #6795b4);
+  background: #bfcedd url('/art/iceland.jpg') center / cover;
 }
 
 .rb-board-wrap[data-map='dubai'] {
-  background: radial-gradient(ellipse at 20% 10%, #fbe2ab, #d6b47b 56%, #85bbc3);
+  background: #e5c483 url('/art/dubai.jpg') center / cover;
 }
 
 .rb-board-wrap[data-map='dubai'] #terrain-blank stop:first-child { stop-color: #fff1d1; }

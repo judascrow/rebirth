@@ -125,6 +125,22 @@ describe('RoomManager', () => {
     );
   });
 
+  it('randomizes seat order without changing who hosts the room', () => {
+    const starters = new Set<number>();
+    for (let seed = 1; seed <= 16; seed++) {
+      const rm = new RoomManager();
+      const host = rm.createRoom({ playerName: 'Host' });
+      const guest = rm.joinRoom({ roomCode: host.roomCode, playerName: 'Guest' });
+      const { gameState, lobby } = rm.startGame(host.roomCode, host.playerId, { seed });
+      const starter = gameState.playerOrder[gameState.activePlayerIndex];
+      starters.add(starter === host.playerId ? 0 : 1);
+      expect(lobby.hostId).toBe(host.playerId);
+      expect(new Set(gameState.playerOrder)).toEqual(new Set([host.playerId, guest.playerId]));
+      gameState.playerOrder.forEach((pid, index) => expect(gameState.players[pid].seatIndex).toBe(index));
+    }
+    expect(starters).toEqual(new Set([0, 1]));
+  });
+
   it('validates turns/moves and strictly sanitizes secret hands and Scotland missions per player', () => {
     const rm = new RoomManager();
     const p1 = rm.createRoom({ playerName: 'ผู้เล่นหนึ่ง', clan: 'red', mapId: 'scotland' });

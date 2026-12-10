@@ -215,6 +215,11 @@ export const EmptyHexArtwork: React.FC<EmptyHexArtworkProps> = ({ space, radius,
         </g>
       )}
 
+      {space.isGeothermal && (
+        <polygon points={hexPointsString(radius * 0.7)} fill="none"
+          stroke="#367a87" strokeWidth={2 * s} strokeDasharray="4 3" />
+      )}
+
       {/* Port / Offshore / Hill of Tara badges */}
       {space.isPort && (
         <g transform={`translate(0, ${14 * s})`}>
@@ -236,7 +241,7 @@ export const EmptyHexArtwork: React.FC<EmptyHexArtworkProps> = ({ space, radius,
             fontWeight={700}
             fill="#FFFFFF"
           >
-            ท่าเรือ +1
+            {mapId === 'thailand' ? 'ท่าข้าม +1' : 'ท่าเรือ +1'}
           </text>
         </g>
       )}

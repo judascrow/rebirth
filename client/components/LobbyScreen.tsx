@@ -72,19 +72,19 @@ const MAP_SUMMARIES: Record<
     nameTh: 'ไทย',
     badgeTh: 'ลุ่มน้ำเจ้าพระยา',
     taglineTh: 'ฟื้นฟูฟาร์มริมน้ำและชิงจุดข้ามแม่น้ำสามแห่ง',
-    featuresTh: ['ท่าข้ามให้ +1 คะแนน', 'เชื่อมทุ่งสองฝั่งด้วยไทล์ของคุณ', 'รับภารกิจลับจากวิหาร'],
+    featuresTh: ['ปิดเส้นทางข้ามแม่น้ำด้วยไทล์ของคุณทั้งสามช่อง รับ +4', 'ท่าข้ามยังให้ +1 เมื่อลงไทล์'],
   },
   iceland: {
     nameTh: 'ไอซ์แลนด์',
     badgeTh: 'วงแหวนภูเขาไฟ',
     taglineTh: 'ขยายเครือข่ายพลังงานรอบเขตภูเขาไฟกลางเกาะ',
-    featuresTh: ['พื้นที่กลางเกาะวางไทล์ไม่ได้', 'เชื่อมลานพลังงานสองฝั่ง', 'รับภารกิจลับจากวิหาร'],
+    featuresTh: ['พื้นที่กลางเกาะวางไทล์ไม่ได้', 'ต่อสายพลังงานระหว่างสถานีความร้อน รับ +4 ต่อการเชื่อมใหม่'],
   },
   dubai: {
     nameTh: 'ดูไบ',
     badgeTh: 'มหานครกลางทะเลทราย',
     taglineTh: 'ขยายเหมืองแร่กับบ่อน้ำมัน แล้วชิงที่สร้างตึกริมอ่าว',
-    featuresTh: ['เหมืองแร่และบ่อน้ำมันคิดคะแนนจากกลุ่มที่เชื่อมกัน', 'เขตก่อสร้าง 4 ช่องให้สูงสุด 25 คะแนนเมื่อครองเดี่ยว', 'แข่งทำภารกิจพัฒนาเมืองและเครือข่ายส่งออก'],
+    featuresTh: ['วางอาคารติดแหล่งทรัพยากรของคุณ รับ +1 หรือติดครบสองชนิดรับ +3', 'เขตก่อสร้าง 4 ช่องให้สูงสุด 25 คะแนนเมื่อครองเดี่ยว'],
   },
 };
 
@@ -244,6 +244,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   <Users size={20} color="var(--emerald)" />
                   <span>ผู้เล่นในห้อง ({lobby.players.length}/4)</span>
                 </div>
+                <p className="lobby-invite-help">ระบบสุ่มลำดับผู้เล่นทุกครั้งที่เริ่มรอบใหม่</p>
 
                 <div className="player-lobby-list">
                   {lobby.players.map((p) => {
@@ -354,9 +355,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         onClick={() => isHost && onSelectMap(mapKey)}
                         className={`map-card ${isSelected ? 'selected' : ''} ${!isHost ? 'readonly' : ''}`}
                       >
-                        {(mapKey === 'scotland' || mapKey === 'ireland') && (
-                          <img className="lobby-map-art" src={`/art/${mapKey}.jpg`} alt="" />
-                        )}
+                        <img className="lobby-map-art" src={`/art/${mapKey}.jpg`} alt="" loading="lazy" />
                         <span className={`map-card-badge ${mapKey}`}>{info.badgeTh}</span>
                         <h3 style={{ fontSize: '1.08rem', fontWeight: 700 }}>{info.nameTh}</h3>
                         <p style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
@@ -577,9 +576,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       gap: 6,
                     }}
                   >
-                    {(mapKey === 'scotland' || mapKey === 'ireland') && (
-                      <img className="lobby-map-art" src={`/art/${mapKey}.jpg`} alt="" />
-                    )}
+                    <img className="lobby-map-art" src={`/art/${mapKey}.jpg`} alt="" loading="lazy" />
                     <span className={`map-card-badge ${mapKey}`}>{info.badgeTh}</span>
                     <h3 style={{ fontSize: '1.04rem', fontWeight: 700 }}>{info.nameTh}</h3>
                     <ul className="map-feature-list">

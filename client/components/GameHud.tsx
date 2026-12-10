@@ -410,6 +410,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                         style={{ width: 16, height: 16, backgroundColor: clan.color }}
                       />
                       <span className="player-name-text">
+                        <span className="stat-chip" aria-label={`ลำดับเล่น ${p.seatIndex + 1}`}>#{p.seatIndex + 1}</span>{' '}
                         {p.name}
                         {isMe ? ' (คุณ)' : ''}
                       </span>
@@ -586,6 +587,12 @@ export const GameHud: React.FC<GameHudProps> = ({
                             {movePreview.portOrOffshorePoints}
                           </span>
                         )}
+                        {movePreview.mapBonuses?.map((bonus) => (
+                          <span key={bonus.spaceIds.join('|')} className="preview-chip highlight">
+                            <Sparkles size={13} />
+                            {bonus.labelTh} +{bonus.points}
+                          </span>
+                        ))}
                         {movePreview.settlementCompletions.map((sc) => {
                           const myAward = sc.awards.find((a) => a.playerId === viewerId);
                           return (

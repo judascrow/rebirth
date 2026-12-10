@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, LocateFixed, Minus, Plus } from 'lucide-react';
 import { axialToPixel, HEX_DIRECTIONS, hexKey } from '../../shared/hex';
+import { EXPANSION_PLACEMENT_RULES_TH } from '../../shared/expansionBonuses';
 import {
   CLAN_META,
   getTileLabelsTh,
@@ -602,7 +603,12 @@ export const HexBoard: React.FC<HexBoardProps> = ({
       round_tower: 'หอคอยกลม',
     };
     const extras: string[] = [];
-    if (space.isPort) extras.push('ท่าเรือ +1 คะแนน');
+    if (space.isPort) {
+      extras.push(boardMap.id === 'thailand'
+        ? `ท่าข้าม +1 คะแนน · ${EXPANSION_PLACEMENT_RULES_TH.thailand}`
+        : 'ท่าเรือ +1 คะแนน');
+    }
+    if (space.isGeothermal) extras.push(EXPANSION_PLACEMENT_RULES_TH.iceland);
     if (space.isOffshore) extras.push('นอกชายฝั่ง +1 คะแนน');
     if (space.isHillOfTara) extras.push('เนินเขาทารา (สำคัญในการตัดสินเสมอ)');
     if (group) {
@@ -819,7 +825,8 @@ export const HexBoard: React.FC<HexBoardProps> = ({
         {/* Ocean Background */}
         <rect x="0" y="0" width="100%" height="100%" fill="url(#ocean-bg)" opacity={0.36} />
         <rect x="0" y="0" width="100%" height="100%" fill="url(#sea-waves)" opacity={0.2} />
-        <rect x="0" y="0" width="100%" height="100%" fill="#eff9ef" opacity={0.6} />
+        <rect x="0" y="0" width="100%" height="100%" fill="#eff9ef"
+          opacity={boardMap.id === 'scotland' || boardMap.id === 'ireland' ? 0.6 : 0.28} />
 
         {/* World Pan & Zoom Group */}
         <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
@@ -1038,7 +1045,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
           {/* Layer 5: Preview connector lines from selected hex to connected farm/landmark highlights */}
           {selectedPos && movePreview && (
             <g pointerEvents="none">
-              {[...previewFarmSet, ...previewHighlightSet]
+              {[...new Set([...previewFarmSet, ...previewHighlightSet])]
                 .filter((id) => id !== selectedSpaceId)
                 .map((targetId) => {
                   const targetPos = posById.get(targetId);
@@ -1169,6 +1176,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
                     space.terrain === 'cathedral' ||
                     space.terrain === 'round_tower' ||
                     space.isHillOfTara ||
+                    space.isGeothermal ||
                     boardMap.id === 'thailand' ||
                     boardMap.id === 'iceland' ||
                     boardMap.id === 'dubai')
@@ -1272,6 +1280,9 @@ export const HexBoard: React.FC<HexBoardProps> = ({
             <span className="rb-board-turn-tag">
               {selectedSpaceId ? 'กดยืนยันด้านล่างเพื่อวางเบี้ย' : 'เลือกช่องเรืองแสงบนกระดาน'}
             </span>
+          )}
+          {(boardMap.id === 'thailand' || boardMap.id === 'iceland' || boardMap.id === 'dubai') && (
+            <span className="rb-board-turn-tag">{EXPANSION_PLACEMENT_RULES_TH[boardMap.id]}</span>
           )}
         </div>
       </div>

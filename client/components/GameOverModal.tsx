@@ -64,6 +64,10 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     );
   }
 
+  if (gameState.mapId === 'thailand' || gameState.mapId === 'iceland' || gameState.mapId === 'dubai') {
+    inGameCategories.push(['mapBonus', 'โบนัสการวางเฉพาะแผนที่']);
+  }
+
   const winners = summary.standings.filter((s) => summary.winnerIds.includes(s.playerId));
   const winnerText =
     winners.length > 0

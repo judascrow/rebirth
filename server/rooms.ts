@@ -472,6 +472,7 @@ export class RoomManager {
         clan: p.clan,
       })),
       seed: options?.seed,
+      randomizePlayerOrder: true,
     });
 
     room.status = 'playing';
@@ -550,6 +551,7 @@ export class RoomManager {
         clan: p.clan,
       })),
       seed: options?.seed,
+      randomizePlayerOrder: true,
     });
 
     room.status = 'playing';
