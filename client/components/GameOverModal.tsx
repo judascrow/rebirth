@@ -9,7 +9,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { CLAN_META } from '../../shared/types';
-import type { GameOverSummary, MapId, SanitizedGameState } from '../../shared/types';
+import type { GameOverSummary, InGameScoreCategory, MapId, SanitizedGameState } from '../../shared/types';
 
 interface GameOverModalProps {
   isOpen: boolean;
@@ -36,6 +36,28 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onClose,
 }) => {
   if (!isOpen) return null;
+
+  const pointsByPlayer = new Map<string, Partial<Record<InGameScoreCategory, number>>>();
+  for (const entry of gameState.actionLog) {
+    for (const { playerId, category, points } of entry.scoreAwards ?? []) {
+      const totals = pointsByPlayer.get(playerId) ?? {};
+      totals[category] = (totals[category] ?? 0) + points;
+      pointsByPlayer.set(playerId, totals);
+    }
+  }
+  const isScotland = gameState.mapId === 'scotland';
+  const inGameCategories: Array<[InGameScoreCategory, string]> = [
+    ['food', 'ฟาร์มอาหาร'],
+    ['energy', 'ฟาร์มพลังงาน'],
+    ['settlement', 'ชุมชนที่วางครบ'],
+    ['coastal', isScotland ? 'โบนัสท่าเรือ' : 'โบนัสนอกชายฝั่ง'],
+  ];
+  if (!isScotland) {
+    inGameCategories.push(
+      ['publicMission', 'ภารกิจสาธารณะ'],
+      ['roundTower', 'โบนัสหอคอยกลมที่รับทันที'],
+    );
+  }
 
   const winners = summary.standings.filter((s) => summary.winnerIds.includes(s.playerId));
   const winnerText =
@@ -122,7 +144,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   <th>ชุมชนที่ยังไม่เต็ม</th>
                   <th>ปราสาท</th>
                   {gameState.mapId === 'scotland' ? <th>ภารกิจลับ</th> : <th>โบนัสหอคอยกลม</th>}
-                  <th>คะแนนรวม</th>
+                  <th>คะแนนสุทธิ</th>
                 </tr>
               </thead>
               <tbody>
@@ -180,6 +202,39 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               </tbody>
             </table>
           </div>
+
+          <section aria-labelledby="final-score-details">
+            <h3 id="final-score-details">คะแนนของแต่ละคนมาจากไหน</h3>
+            <div className="rules-grid final-score-grid">
+              {summary.standings.map((row) => {
+                const totals = pointsByPlayer.get(row.playerId) ?? {};
+                const categorized = Object.values(totals).reduce((sum, points) => sum + points, 0);
+                return (
+                  <article className="rule-box" key={row.playerId}>
+                    <h4>{row.playerName}</h4>
+                    <dl className="final-score-lines">
+                      {inGameCategories.map(([category, label]) => (
+                        <React.Fragment key={category}>
+                          <dt>{label}</dt><dd>{totals[category] ?? 0}</dd>
+                        </React.Fragment>
+                      ))}
+                      {categorized !== row.inGameScore && (
+                        <><dt>คะแนนระหว่างเกมที่ไม่มีรายละเอียด</dt><dd>{row.inGameScore - categorized}</dd></>
+                      )}
+                      <dt className="score-subtotal">รวมระหว่างเล่น</dt>
+                      <dd className="score-subtotal">{row.inGameScore}</dd>
+                      <dt>ชุมชนที่ยังไม่เต็ม</dt><dd>+{row.incompleteSettlementScore}</dd>
+                      <dt>ปราสาท ({row.castleCount} แห่ง)</dt><dd>+{row.castleScore}</dd>
+                      <dt>{isScotland ? 'ภารกิจลับ' : 'โบนัสหอคอยกลมตอนจบ'}</dt>
+                      <dd>+{isScotland ? row.secretMissionScore : row.roundTowerEndgameScore}</dd>
+                      <dt className="score-subtotal">คะแนนสุทธิ</dt>
+                      <dd className="score-subtotal">{row.totalScore}</dd>
+                    </dl>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
 
           {/* Reveal Scotland Secret Missions or Ireland Round Tower Endgame Details */}
           {gameState.mapId === 'scotland' && (

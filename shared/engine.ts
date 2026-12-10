@@ -19,6 +19,7 @@ import type {
   CathedralState,
   ClanColor,
   FinalPlayerScore,
+  InGameScoreAward,
   GameOverSummary,
   GameState,
   HexSpace,
@@ -1015,15 +1016,20 @@ export function applyMove(state: GameState, playerId: string, spaceId: string): 
 
   const activePlayer = nextPlayers[playerId];
   const breakdownTh: string[] = [];
+  const scoreAwards: InGameScoreAward[] = [];
+  const awardPoints = (recipientId: string, category: InGameScoreAward['category'], points: number) => {
+    nextPlayers[recipientId].score += points;
+    scoreAwards.push({ playerId: recipientId, category, points });
+  };
 
   // 1. Farm cluster & port/offshore
   if (preview.farmClusterPoints > 0) {
-    activePlayer.score += preview.farmClusterPoints;
+    awardPoints(playerId, preview.tile.kind === 'food' ? 'food' : 'energy', preview.farmClusterPoints);
     const kindTh = preview.tile.kind === 'food' ? 'ฟาร์มอาหาร' : 'ฟาร์มพลังงาน';
     breakdownTh.push(`${kindTh}เชื่อมต่อ ${preview.farmClusterPoints} ช่อง (+${preview.farmClusterPoints})`);
   }
   if (preview.portOrOffshorePoints > 0) {
-    activePlayer.score += preview.portOrOffshorePoints;
+    awardPoints(playerId, 'coastal', preview.portOrOffshorePoints);
     const bonusLabel = state.mapId === 'scotland' ? 'ท่าเรือ' : 'นอกชายฝั่ง';
     breakdownTh.push(`พื้นที่${bonusLabel} (+${preview.portOrOffshorePoints})`);
   }
@@ -1032,7 +1038,7 @@ export function applyMove(state: GameState, playerId: string, spaceId: string): 
   for (const sc of preview.settlementCompletions) {
     const parts: string[] = [];
     for (const aw of sc.awards) {
-      nextPlayers[aw.playerId].score += aw.points;
+      awardPoints(aw.playerId, 'settlement', aw.points);
       const clanLabel = CLAN_META[aw.clan].shortTh;
       parts.push(
         aw.isSolo
@@ -1076,6 +1082,7 @@ export function applyMove(state: GameState, playerId: string, spaceId: string): 
       ...nextCathedrals[cid],
       claimedByPlayerId: playerId,
       claimedByClan: activePlayer.clan,
+      claimedFromSpaceId: spaceId,
     };
     if (nextSecretDeck.length > 0) {
       const drawnMission = nextSecretDeck.shift()!;
@@ -1101,7 +1108,7 @@ export function applyMove(state: GameState, playerId: string, spaceId: string): 
     };
     activePlayer.roundTowerTokens.push(tok);
     if (preview.roundTowerClaimed.immediatePoints > 0) {
-      activePlayer.score += preview.roundTowerClaimed.immediatePoints;
+      awardPoints(playerId, 'roundTower', preview.roundTowerClaimed.immediatePoints);
     }
     if (preview.roundTowerClaimed.grantsExtraTurn) {
       grantsExtraTurn = true;
@@ -1115,7 +1122,7 @@ export function applyMove(state: GameState, playerId: string, spaceId: string): 
   const nextPublicMissions: PublicMissionCard[] = state.publicMissions.map((pm) => {
     const claimed = preview.publicMissionsClaimed.find((c) => c.missionId === pm.id);
     if (!claimed) return { ...pm, claimedSecondByPlayerIds: [...pm.claimedSecondByPlayerIds] };
-    activePlayer.score += claimed.points;
+    awardPoints(playerId, 'publicMission', claimed.points);
     breakdownTh.push(
       `สำเร็จภารกิจสาธารณะ "${pm.titleTh}" อันดับ ${claimed.rank} (+${claimed.points})`
     );
@@ -1182,6 +1189,7 @@ export function applyMove(state: GameState, playerId: string, spaceId: string): 
     spaceNameTh,
     tile: preview.tile,
     pointsGained: preview.totalPointsForActivePlayer,
+    scoreAwards,
     breakdownTh,
     summaryTh:
       `${activePlayer.name} วาง${tileLabelTh}ที่ ${spaceNameTh}` +

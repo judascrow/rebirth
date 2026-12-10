@@ -89,6 +89,7 @@ export interface CathedralState {
   nameTh: string;
   claimedByPlayerId: string | null;
   claimedByClan: ClanColor | null;
+  claimedFromSpaceId?: string;
 }
 
 export type RoundTowerEffectType =
@@ -199,6 +200,14 @@ export interface SanitizedPlayerState {
   isConnected: boolean;
 }
 
+export type InGameScoreCategory = 'food' | 'energy' | 'settlement' | 'coastal' | 'publicMission' | 'roundTower';
+
+export interface InGameScoreAward {
+  playerId: string;
+  category: InGameScoreCategory;
+  points: number;
+}
+
 export interface ActionLogEntry {
   id: string;
   turn: number;
@@ -209,6 +218,7 @@ export interface ActionLogEntry {
   spaceNameTh: string;
   tile: Tile;
   pointsGained: number;
+  scoreAwards?: InGameScoreAward[];
   breakdownTh: string[];
   summaryTh: string;
   timestamp: number;

@@ -516,6 +516,33 @@ export const HexBoard: React.FC<HexBoardProps> = ({
   const settlementAwards = movePreview?.settlementCompletions.find(
     ({ groupId }) => groupId === focusedSettlementId
   )?.awards;
+  const hoveredPos = hoveredSpaceId ? posById.get(hoveredSpaceId) : undefined;
+  const hoveredTile = hoveredSpaceId ? gameState.boardPlacements[hoveredSpaceId] : undefined;
+  const landmarkLinks = hoveredPos && hoveredTile?.tile.kind === 'settlement' &&
+    hoveredTile.ownerId === gameState.viewerPlayerId
+    ? HEX_DIRECTIONS.flatMap(({ q, r }) => {
+        const neighbor = posById.get(hexKey(hoveredPos.space.coord.q + q, hoveredPos.space.coord.r + r));
+        if (!neighbor) return [];
+        const { castleId, cathedralId } = neighbor.space;
+        const castle = castleId ? gameState.castles[castleId] : undefined;
+        const cathedral = cathedralId ? gameState.cathedrals[cathedralId] : undefined;
+        const landmark = castle ?? cathedral;
+        if (!landmark) return [];
+        const ownerId = castle?.controllerId ?? cathedral?.claimedByPlayerId;
+        const ownerName = ownerId ? gameState.players[ownerId]?.name : undefined;
+        const detail = castle
+          ? `บ้านนี้นับ 1 ช่องในการชิงปราสาท · ${ownerName ? `ผู้ครอง ${ownerName}` : 'ยังไม่มีผู้ครอง'}`
+          : cathedral?.claimedFromSpaceId === hoveredSpaceId
+            ? 'บ้านนี้ใช้อ้างสิทธิ์และจั่วภารกิจลับ'
+            : ownerName ? `อ้างสิทธิ์แล้วโดย ${ownerName}` : 'อยู่ติดกัน · ยังไม่มีผู้รับภารกิจ';
+        return [{
+          target: neighbor,
+          name: landmark.nameTh,
+          color: castle ? '#985211' : '#8052a1',
+          detail,
+        }];
+      })
+    : [];
 
   const hoveredInfo = useMemo(() => {
     if (!hoveredSpaceId) return null;
@@ -1024,6 +1051,26 @@ export const HexBoard: React.FC<HexBoardProps> = ({
             </g>
           )}
 
+          {hoveredPos && landmarkLinks.length > 0 && (
+            <g pointerEvents="none">
+              {landmarkLinks.map(({ target, color }) => {
+                const dx = target.x - hoveredPos.x;
+                const dy = target.y - hoveredPos.y;
+                const connector = `M ${hoveredPos.x + dx * 0.27} ${hoveredPos.y + dy * 0.27} L ${target.x - dx * 0.38} ${target.y - dy * 0.38}`;
+                return (
+                  <g key={target.space.id}>
+                    <circle cx={target.x} cy={target.y} r={HEX_RADIUS * 0.75}
+                      fill="none" stroke={color} strokeWidth={2} strokeDasharray="4 3" />
+                    <path d={connector}
+                      stroke="#fffdf1" strokeWidth={6} strokeLinecap="round" />
+                    <path d={connector}
+                      stroke={color} strokeWidth={3} strokeDasharray="5 4" strokeLinecap="round" />
+                  </g>
+                );
+              })}
+            </g>
+          )}
+
           {/* Layer 6: Settlement Group Outlines & Live Badges */}
           <g pointerEvents="none">
             {settlementOverlays.map(({ group, segments, cx, badgeY, filledCount, isComplete, clanInfluence }) => {
@@ -1276,6 +1323,11 @@ export const HexBoard: React.FC<HexBoardProps> = ({
               <div className="rb-inspector-detail">{hoveredInfo.detail}</div>
             </>
           )}
+          {landmarkLinks.map(({ target, name, color, detail }) => (
+            <div className="rb-inspector-detail" key={target.space.id}>
+              <strong style={{ color }}>{name}</strong> · {detail}
+            </div>
+          ))}
         </div>
       )}
 

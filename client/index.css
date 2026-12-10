@@ -1435,6 +1435,30 @@ select {
   background: #eef9f1;
 }
 
+.final-score-grid {
+  margin-top: 8px;
+}
+
+.final-score-lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.final-score-lines dd {
+  margin: 0;
+  text-align: right;
+}
+
+.final-score-lines .score-subtotal {
+  border-top: 1px solid var(--border-warm);
+  padding-top: 5px;
+  color: var(--emerald);
+  font-weight: 800;
+}
+
 .winner-banner {
   padding: 16px 20px;
   border-radius: var(--radius-lg);

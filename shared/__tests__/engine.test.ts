@@ -323,6 +323,7 @@ describe('Rebirth Game Engine', () => {
     state.players.p1.handTile = { id: 'f_cath', kind: 'food', value: 1 };
     const next = applyMove(state, 'p1', adjPlayable);
     expect(next.cathedrals[cath.id].claimedByPlayerId).toBe('p1');
+    expect(next.cathedrals[cath.id].claimedFromSpaceId).toBe(adjPlayable);
     expect(next.players.p1.secretMissions.length).toBe(2);
 
     // Sanitize for P2 -> P1's handTile and secretMissions MUST be hidden!
@@ -514,6 +515,17 @@ describe('Rebirth Game Engine', () => {
         expect(state.phase).toBe('finished');
         expect(state.gameOverSummary).toBeDefined();
         expect(state.gameOverSummary!.standings.length).toBe(count);
+        for (const row of state.gameOverSummary!.standings) {
+          const recordedScore = state.actionLog
+            .flatMap((entry) => entry.scoreAwards ?? [])
+            .filter((award) => award.playerId === row.playerId)
+            .reduce((total, award) => total + award.points, 0);
+          expect(recordedScore).toBe(row.inGameScore);
+          expect(row.totalScore).toBe(
+            recordedScore + row.incompleteSettlementScore + row.castleScore +
+              row.secretMissionScore + row.roundTowerEndgameScore
+          );
+        }
 
         if (mapId === 'scotland') {
           const prog = getMissionProgress(state.players.p1.secretMissions[0], state, 'p1');
