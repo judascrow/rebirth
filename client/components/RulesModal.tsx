@@ -23,8 +23,8 @@ export const RulesModal: React.FC<RulesModalProps> = ({
   defaultMap = 'scotland',
   onClose,
 }) => {
-  const [activeTab, setActiveTab] = useState<'core' | 'scotland' | 'ireland'>(
-    defaultMap === 'ireland' ? 'ireland' : 'core'
+  const [activeTab, setActiveTab] = useState<'core' | MapId>(
+    defaultMap === 'scotland' ? 'core' : defaultMap
   );
 
   if (!isOpen) return null;
@@ -38,7 +38,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
             <div>
               <h2 style={{ fontSize: '1.18rem', fontWeight: 700 }}>คู่มือกติกาเกม Rebirth — ฟื้นฟูแผ่นดิน</h2>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-                สรุปกติกาครบถ้วนสำหรับทั้งแผนที่สกอตแลนด์และไอร์แลนด์
+                กติกาหลัก การคิดคะแนน และกติกาเฉพาะแผนที่
               </p>
             </div>
           </div>
@@ -48,7 +48,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
         </div>
 
         <div className="modal-body">
-          <div className="mode-tabs" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+          <div className="mode-tabs" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))' }}>
             <button
               type="button"
               className={`mode-tab ${activeTab === 'core' ? 'active' : ''}`}
@@ -70,7 +70,35 @@ export const RulesModal: React.FC<RulesModalProps> = ({
             >
               แผนที่ไอร์แลนด์
             </button>
+            {(['thailand', 'iceland', 'dubai'] as const).map((mapId) => (
+              <button key={mapId} type="button"
+                className={`mode-tab ${activeTab === mapId ? 'active' : ''}`}
+                onClick={() => setActiveTab(mapId)}>
+                {mapId === 'thailand' ? 'แผนที่ไทย' : mapId === 'iceland' ? 'แผนที่ไอซ์แลนด์' : 'แผนที่ดูไบ'}
+              </button>
+            ))}
           </div>
+
+          {activeTab === 'dubai' && (
+            <div className="rule-box">
+              <h4>ดูไบ · มหานครกลางทะเลทราย</h4>
+              <p>วางเหมืองแร่หรือบ่อน้ำมันในพื้นที่ชนิดเดียวกันหรือช่องทะเลทรายว่าง แล้วรับคะแนนตามขนาดกลุ่มของคุณที่เชื่อมกัน ท่าเรือให้เพิ่ม 1 คะแนน</p>
+              <p>วางอาคารในเขตก่อสร้าง เมื่อครบทุกช่องระบบจะจัดอันดับตามอิทธิพลของอาคาร เขต 4 ช่องให้ 12 / 8 / 5 คะแนน หรือ 25 คะแนนหากครองเดี่ยว</p>
+              <p>ภารกิจลับของดูไบเน้นการผลิต การก่อสร้าง และการส่งออก หากคะแนนรวมเท่ากัน ผู้ที่ครองป้อมมากกว่าจะชนะ</p>
+            </div>
+          )}
+
+          {(activeTab === 'thailand' || activeTab === 'iceland') && (
+            <div className="rule-box">
+              <h4>{activeTab === 'thailand' ? 'ลุ่มน้ำเจ้าพระยา' : 'วงแหวนภูเขาไฟ'}</h4>
+              {activeTab === 'thailand' ? (
+                <p>แม่น้ำแบ่งกระดานเป็นสองฝั่ง มีท่าข้ามสามแห่งที่วางไทล์ฟาร์มได้และให้โบนัส +1 คะแนน</p>
+              ) : (
+                <p>เขตภูเขาไฟกลางเกาะวางไทล์ไม่ได้ ต้องต่อเครือข่ายอ้อมไปทางเหนือหรือใต้เพื่อเชื่อมแหล่งพลังงานสองฝั่ง</p>
+              )}
+              <p>เริ่มด้วยภารกิจลับหนึ่งใบ และรับเพิ่มเมื่ออ้างสิทธิ์วิหาร ตอนจบเกมผู้ที่คะแนนเสมอกันและครองป้อมมากกว่าจะชนะ หากยังเท่ากันจะชนะร่วมกัน</p>
+            </div>
+          )}
 
           {activeTab === 'core' && (
             <div className="rules-grid">

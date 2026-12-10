@@ -8,7 +8,7 @@ import {
   Trophy,
   XCircle,
 } from 'lucide-react';
-import { CLAN_META } from '../../shared/types';
+import { CLAN_META, getTileLabelsTh } from '../../shared/types';
 import type { GameOverSummary, InGameScoreCategory, MapId, SanitizedGameState } from '../../shared/types';
 
 interface GameOverModalProps {
@@ -24,6 +24,9 @@ interface GameOverModalProps {
 const MAP_TITLE_TH: Record<MapId, string> = {
   scotland: 'สกอตแลนด์',
   ireland: 'ไอร์แลนด์',
+  thailand: 'ไทย · ลุ่มน้ำเจ้าพระยา',
+  iceland: 'ไอซ์แลนด์ · วงแหวนภูเขาไฟ',
+  dubai: 'ดูไบ · มหานครกลางทะเลทราย',
 };
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({
@@ -45,14 +48,16 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       pointsByPlayer.set(playerId, totals);
     }
   }
-  const isScotland = gameState.mapId === 'scotland';
+  const usesSecretMissions = gameState.mapId !== 'ireland';
+  const tileLabels = getTileLabelsTh(gameState.mapId);
+  const unfinishedAreaLabel = gameState.mapId === 'dubai' ? 'เขตก่อสร้างที่ยังไม่เต็ม' : 'ชุมชนที่ยังไม่เต็ม';
   const inGameCategories: Array<[InGameScoreCategory, string]> = [
-    ['food', 'ฟาร์มอาหาร'],
-    ['energy', 'ฟาร์มพลังงาน'],
-    ['settlement', 'ชุมชนที่วางครบ'],
-    ['coastal', isScotland ? 'โบนัสท่าเรือ' : 'โบนัสนอกชายฝั่ง'],
+    ['food', tileLabels.food],
+    ['energy', tileLabels.energy],
+    ['settlement', gameState.mapId === 'dubai' ? 'เขตก่อสร้างที่วางครบ' : 'ชุมชนที่วางครบ'],
+    ['coastal', usesSecretMissions ? 'โบนัสท่าเรือ' : 'โบนัสนอกชายฝั่ง'],
   ];
-  if (!isScotland) {
+  if (!usesSecretMissions) {
     inGameCategories.push(
       ['publicMission', 'ภารกิจสาธารณะ'],
       ['roundTower', 'โบนัสหอคอยกลมที่รับทันที'],
@@ -141,9 +146,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                   <th>อันดับ</th>
                   <th>ผู้เล่น / ตระกูล</th>
                   <th>คะแนนระหว่างเกม</th>
-                  <th>ชุมชนที่ยังไม่เต็ม</th>
+                  <th>{unfinishedAreaLabel}</th>
                   <th>ปราสาท</th>
-                  {gameState.mapId === 'scotland' ? <th>ภารกิจลับ</th> : <th>โบนัสหอคอยกลม</th>}
+                  {gameState.mapId !== 'ireland' ? <th>ภารกิจลับ</th> : <th>โบนัสหอคอยกลม</th>}
                   <th>คะแนนสุทธิ</th>
                 </tr>
               </thead>
@@ -181,7 +186,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                         </span>
                       </td>
                       <td>
-                        {gameState.mapId === 'scotland'
+                        {gameState.mapId !== 'ireland'
                           ? row.secretMissionScore
                           : row.roundTowerEndgameScore}
                       </td>
@@ -223,10 +228,10 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                       )}
                       <dt className="score-subtotal">รวมระหว่างเล่น</dt>
                       <dd className="score-subtotal">{row.inGameScore}</dd>
-                      <dt>ชุมชนที่ยังไม่เต็ม</dt><dd>+{row.incompleteSettlementScore}</dd>
+                      <dt>{unfinishedAreaLabel}</dt><dd>+{row.incompleteSettlementScore}</dd>
                       <dt>ปราสาท ({row.castleCount} แห่ง)</dt><dd>+{row.castleScore}</dd>
-                      <dt>{isScotland ? 'ภารกิจลับ' : 'โบนัสหอคอยกลมตอนจบ'}</dt>
-                      <dd>+{isScotland ? row.secretMissionScore : row.roundTowerEndgameScore}</dd>
+                      <dt>{usesSecretMissions ? 'ภารกิจลับ' : 'โบนัสหอคอยกลมตอนจบ'}</dt>
+                      <dd>+{usesSecretMissions ? row.secretMissionScore : row.roundTowerEndgameScore}</dd>
                       <dt className="score-subtotal">คะแนนสุทธิ</dt>
                       <dd className="score-subtotal">{row.totalScore}</dd>
                     </dl>
@@ -237,7 +242,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           </section>
 
           {/* Reveal Scotland Secret Missions or Ireland Round Tower Endgame Details */}
-          {gameState.mapId === 'scotland' && (
+          {gameState.mapId !== 'ireland' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <h3 style={{ fontSize: '1.02rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Sparkles size={18} color="var(--emerald)" />

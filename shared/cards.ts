@@ -1,5 +1,52 @@
 import { IRELAND_MAP } from './maps';
-import type { PublicMissionCard, RoundTowerToken, SecretMissionCard } from './types';
+import { hexKey } from './hex';
+import type { MapId, PublicMissionCard, RoundTowerToken, SecretMissionCard } from './types';
+
+const expansionMissions = {
+  thailand: {
+    titleTh: 'เชื่อมสองฝั่งเจ้าพระยา',
+    descriptionTh: 'ครองทุ่งฝั่งตะวันตกและทุ่งฝั่งตะวันออกให้เชื่อมกันด้วยไทล์ของคุณ',
+    spaceIds: [hexKey(-1, 0), hexKey(1, 0)],
+  },
+  iceland: {
+    titleTh: 'วงจรพลังงานรอบเกาะ',
+    descriptionTh: 'ครองลานพลังงานฝั่งตะวันตกและฝั่งตะวันออกให้เชื่อมกันด้วยไทล์ของคุณ',
+    spaceIds: [hexKey(0, -4), hexKey(3, 4)],
+  },
+};
+
+export function getSecretMissionDeck(mapId: MapId): SecretMissionCard[] {
+  if (mapId === 'ireland') return [];
+  if (mapId === 'scotland') return SCOTLAND_SECRET_MISSIONS;
+  if (mapId === 'dubai') return DUBAI_MISSIONS;
+  const { spaceIds, ...mission } = expansionMissions[mapId];
+  return [
+    {
+      ...mission,
+      id: `${mapId}-connect-land`,
+      points: 12,
+      target: spaceIds.length,
+      condition: { type: 'connect_spaces', spaceIds },
+    },
+    ...SCOTLAND_SECRET_MISSIONS.filter(({ condition }) =>
+      condition.type !== 'control_specific_castles' && condition.type !== 'adjacent_to_space'
+    ),
+  ];
+}
+
+const DUBAI_MISSIONS: SecretMissionCard[] = [
+  { id: 'dubai-link', titleTh: 'เส้นทางจากเหมืองสู่บ่อน้ำมัน', descriptionTh: 'ครองแหล่งแร่ฝั่งตะวันตกและแหล่งน้ำมันฝั่งตะวันออกให้เชื่อมกันด้วยไทล์ของคุณ', points: 12, target: 2, condition: { type: 'connect_spaces', spaceIds: [hexKey(0, -2), hexKey(2, -2)] } },
+  { id: 'dubai-mines', titleTh: 'แนวเหมืองแร่', descriptionTh: 'เชื่อมเหมืองแร่ของคุณให้ได้อย่างน้อย 5 ช่อง', points: 8, target: 5, condition: { type: 'farm_cluster_size', kind: 'food', minSize: 5 } },
+  { id: 'dubai-oil', titleTh: 'แหล่งน้ำมันใหญ่', descriptionTh: 'เชื่อมบ่อน้ำมันของคุณให้ได้อย่างน้อย 5 ช่อง', points: 8, target: 5, condition: { type: 'farm_cluster_size', kind: 'energy', minSize: 5 } },
+  { id: 'dubai-mixed', titleTh: 'ผู้พัฒนาทรัพยากร', descriptionTh: 'วางเหมืองแร่และบ่อน้ำมันอย่างละ 6 ไทล์', points: 9, target: 6, condition: { type: 'balanced_farms', eachCount: 6 } },
+  { id: 'dubai-buildings', titleTh: 'ย่านอาคาร', descriptionTh: 'วางไทล์อาคารอย่างน้อย 6 ไทล์', points: 8, target: 6, condition: { type: 'total_tiles_kind', kind: 'settlement', count: 6 } },
+  { id: 'dubai-skyline', titleTh: 'เส้นขอบฟ้าดูไบ', descriptionTh: 'สร้างอาคารในเขตก่อสร้างขนาด 4 ช่อง', points: 5, target: 1, condition: { type: 'settlement_large_participated', minGroupSize: 4, count: 1 } },
+  { id: 'dubai-districts', titleTh: 'ผู้พัฒนาเมือง', descriptionTh: 'สร้างอาคารในเขตก่อสร้างอย่างน้อย 3 เขต', points: 8, target: 3, condition: { type: 'settlement_participated', count: 3 } },
+  { id: 'dubai-solo', titleTh: 'เจ้าของโครงการ', descriptionTh: 'ครองเขตก่อสร้างที่สร้างครบทั้งเขตด้วยตนเอง 2 เขต', points: 10, target: 2, condition: { type: 'settlement_sole_control', count: 2 } },
+  { id: 'dubai-port', titleTh: 'เส้นทางส่งออก', descriptionTh: 'ครองพื้นที่ท่าเรืออย่างน้อย 2 แห่ง', points: 7, target: 2, condition: { type: 'port_or_offshore_tiles', count: 2 } },
+  { id: 'dubai-forts', titleTh: 'ผู้ดูแลอ่าว', descriptionTh: 'ควบคุมป้อมอย่างน้อย 2 แห่ง', points: 8, target: 2, condition: { type: 'control_castles', count: 2 } },
+  { id: 'dubai-network', titleTh: 'โครงข่ายมหานคร', descriptionTh: 'มีไทล์ของคุณเชื่อมกันอย่างน้อย 9 ช่อง', points: 8, target: 9, condition: { type: 'connected_network_size', minSize: 9 } },
+];
 
 export const SCOTLAND_SECRET_MISSIONS: SecretMissionCard[] = [
   {

@@ -3,6 +3,7 @@ import { Compass, LocateFixed, Minus, Plus } from 'lucide-react';
 import { axialToPixel, HEX_DIRECTIONS, hexKey } from '../../shared/hex';
 import {
   CLAN_META,
+  getTileLabelsTh,
   type BoardMap,
   type ClanColor,
   type HexSpace,
@@ -505,6 +506,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
   }, [selectedSpaceId, onSelectSpace]);
 
   const selectedPos = selectedSpaceId ? posById.get(selectedSpaceId) : undefined;
+  const tileLabels = getTileLabelsTh(boardMap.id);
   const hexPoints = useMemo(() => hexPointsString(HEX_RADIUS), []);
   const hexInnerPoints = useMemo(() => hexPointsString(HEX_RADIUS * 0.92), []);
 
@@ -581,12 +583,8 @@ export const HexBoard: React.FC<HexBoardProps> = ({
       return { title: 'โขดหินมอสปิดกั้น', detail: 'ช่องนี้ปิดใช้งานในเกม 2–3 ผู้เล่น' };
     }
     if (placed) {
-      const kindLabel =
-        placed.tile.kind === 'food'
-          ? 'ฟาร์มอาหาร'
-          : placed.tile.kind === 'energy'
-            ? 'ฟาร์มพลังงาน'
-            : `ชุมชน (อิทธิพล ${placed.tile.value})`;
+      const kindLabel = tileLabels[placed.tile.kind] +
+        (placed.tile.kind === 'settlement' ? ` (อิทธิพล ${placed.tile.value})` : '');
       const ownerName = gameState.players[placed.ownerId]?.name ?? CLAN_META[placed.clan].nameTh;
       return {
         title: `${kindLabel} — ${ownerName}`,
@@ -595,10 +593,10 @@ export const HexBoard: React.FC<HexBoardProps> = ({
     }
 
     const terrainLabels: Record<HexSpace['terrain'], string> = {
-      food: 'พื้นที่ฟาร์มอาหาร',
-      energy: 'พื้นที่ฟาร์มพลังงาน',
-      blank: 'ทุ่งหญ้าอิสระ (วางอาหารหรือพลังงานได้)',
-      settlement: 'พื้นที่ชุมชน',
+      food: `พื้นที่${tileLabels.food}`,
+      energy: `พื้นที่${tileLabels.energy}`,
+      blank: `วาง${tileLabels.food}หรือ${tileLabels.energy}ได้`,
+      settlement: boardMap.id === 'dubai' ? 'เขตก่อสร้าง' : 'พื้นที่ชุมชน',
       castle: 'ปราสาท',
       cathedral: 'มหาวิหาร',
       round_tower: 'หอคอยกลม',
@@ -618,7 +616,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
       title: space.nameTh ? `${space.nameTh} (${terrainLabels[space.terrain]})` : terrainLabels[space.terrain],
       detail: extras.join(' • ') || space.regionTh || 'ช่องวางเบี้ย',
     };
-  }, [hoveredSpaceId, posById, blockedSet, gameState, boardMap.settlementGroups]);
+  }, [hoveredSpaceId, posById, blockedSet, gameState, boardMap, tileLabels]);
 
   return (
     <div
@@ -825,6 +823,17 @@ export const HexBoard: React.FC<HexBoardProps> = ({
 
         {/* World Pan & Zoom Group */}
         <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
+          {boardMap.id === 'iceland' && (
+            <g pointerEvents="none" aria-hidden="true">
+              <ellipse cy={5} rx={100} ry={80} fill="#c1cccf" />
+              <path d="M -90 45 L -43 -38 L -20 -20 L 0 -62 L 64 45 Z" fill="#6a7479" />
+              <path d="M -20 -20 L 0 -62 L 27 -18 L 6 -27 L -4 -20 L -12 -27 Z" fill="#f5fcff" />
+              <path d="M 12 45 L 51 -20 L 91 45 Z" fill="#838d92" />
+              <text y={63} textAnchor="middle" fontSize={12} fontWeight={700} fill="#263d46">
+                เขตภูเขาไฟ
+              </text>
+            </g>
+          )}
           {/* Layer 1: Organic Solarpunk Highlands Coastline & Shelf */}
           <g pointerEvents="none">
             {/* Outer shallow water / seafoam aura */}
@@ -966,13 +975,13 @@ export const HexBoard: React.FC<HexBoardProps> = ({
                   />
                 ) : (
                   !placed && (
-                    <EmptyHexArtwork space={space} radius={HEX_RADIUS} isBlocked={isBlocked} />
+                    <EmptyHexArtwork mapId={boardMap.id} space={space} radius={HEX_RADIUS} isBlocked={isBlocked} />
                   )
                 )}
 
                 {/* Placed Player Tile */}
                 {placed && (
-                  <PlacedTileToken placed={placed} radius={HEX_RADIUS} isRecent={isRecent} />
+                  <PlacedTileToken mapId={boardMap.id} placed={placed} radius={HEX_RADIUS} isRecent={isRecent} />
                 )}
 
                 {/* Keep Hill of Tara crown visible even when occupied */}
@@ -990,6 +999,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
                 {isSelected && handTile && viewerClan && !placed && (
                   <g filter="url(#selected-glow)">
                     <PlacedTileArtwork
+                      mapId={boardMap.id}
                       tile={handTile}
                       clan={viewerClan}
                       radius={HEX_RADIUS}
@@ -1158,7 +1168,10 @@ export const HexBoard: React.FC<HexBoardProps> = ({
                   (space.terrain === 'castle' ||
                     space.terrain === 'cathedral' ||
                     space.terrain === 'round_tower' ||
-                    space.isHillOfTara)
+                    space.isHillOfTara ||
+                    boardMap.id === 'thailand' ||
+                    boardMap.id === 'iceland' ||
+                    boardMap.id === 'dubai')
               )
               .map(({ space, x, y }) => {
                 const label = space.nameTh!;
@@ -1266,16 +1279,16 @@ export const HexBoard: React.FC<HexBoardProps> = ({
       {/* Bottom-Left Compact Thai Terrain Legend */}
       <div className="rb-board-legend">
         <span className="rb-legend-item">
-          <TileKindIcon kind="food" size={14} color={terrainIconColors.food} />
-          ฟาร์มอาหาร
+          <TileKindIcon mapId={boardMap.id} kind="food" size={14} color={terrainIconColors.food} />
+          {tileLabels.food}
         </span>
         <span className="rb-legend-item">
-          <TileKindIcon kind="energy" size={14} color={terrainIconColors.energy} />
-          ฟาร์มพลังงาน
+          <TileKindIcon mapId={boardMap.id} kind="energy" size={14} color={terrainIconColors.energy} />
+          {tileLabels.energy}
         </span>
         <span className="rb-legend-item">
-          <TileKindIcon kind="settlement" size={14} color={terrainIconColors.settlement} />
-          ชุมชน
+          <TileKindIcon mapId={boardMap.id} kind="settlement" size={14} color={terrainIconColors.settlement} />
+          {tileLabels.settlement}
         </span>
         <span className="rb-legend-item">
           <span className="rb-legend-dot" style={{ background: '#C4BCAE', border: '1px solid #4F493F' }} />
@@ -1283,7 +1296,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
         </span>
         <span className="rb-legend-item">
           <span className="rb-legend-dot" style={{ background: '#D9C8E6', border: '1px solid #5C4473' }} />
-          {boardMap.id === 'scotland' ? 'มหาวิหาร' : 'หอคอยกลม'}
+          {boardMap.id === 'ireland' ? 'หอคอยกลม' : 'วิหาร'}
         </span>
       </div>
 

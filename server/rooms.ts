@@ -3,6 +3,7 @@ import {
   createInitialGameState,
   sanitizeStateForPlayer,
 } from '../shared/engine';
+import { BOARD_MAPS } from '../shared/maps';
 import type {
   ClanColor,
   GameState,
@@ -15,7 +16,7 @@ import type {
 } from '../shared/types';
 
 export const VALID_CLANS: readonly ClanColor[] = ['red', 'blue', 'yellow', 'purple'];
-export const VALID_MAPS: readonly MapId[] = ['scotland', 'ireland'];
+export const VALID_MAPS: readonly MapId[] = Object.keys(BOARD_MAPS) as MapId[];
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_LENGTH = 5;

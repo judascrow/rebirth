@@ -1,11 +1,12 @@
 import React from 'react';
-import { House, Wheat, Zap } from 'lucide-react';
+import { Building2, Droplet, Gem, House, Wheat, Zap } from 'lucide-react';
 import {
   CLAN_META,
   type CastleState,
   type CathedralState,
   type ClanColor,
   type HexSpace,
+  type MapId,
   type PlacedTile,
   type RoundTowerState,
   type Tile,
@@ -17,14 +18,17 @@ export const terrainIconColors = {
   settlement: '#d0ae8b',
 };
 
-export function TileKindIcon({ kind, size, x, y, color = '#fffdf1' }: {
+export function TileKindIcon({ kind, size, x, y, color = '#fffdf1', mapId }: {
   kind: Tile['kind'];
   size: number;
   x?: number;
   y?: number;
   color?: string;
+  mapId?: MapId;
 }) {
-  const Icon = { food: Wheat, energy: Zap, settlement: House }[kind];
+  const Icon = (mapId === 'dubai'
+    ? { food: Gem, energy: Droplet, settlement: Building2 }
+    : { food: Wheat, energy: Zap, settlement: House })[kind];
   return <Icon x={x} y={y} size={size} color={color} strokeWidth={2.8} aria-hidden="true" />;
 }
 
@@ -153,12 +157,13 @@ export const BoardSvgDefs: React.FC = () => (
 );
 
 interface EmptyHexArtworkProps {
+  mapId: MapId;
   space: HexSpace;
   radius: number;
   isBlocked: boolean;
 }
 
-export const EmptyHexArtwork: React.FC<EmptyHexArtworkProps> = ({ space, radius, isBlocked }) => {
+export const EmptyHexArtwork: React.FC<EmptyHexArtworkProps> = ({ space, radius, isBlocked, mapId }) => {
   const s = radius / 34;
 
   if (isBlocked) {
@@ -196,6 +201,7 @@ export const EmptyHexArtwork: React.FC<EmptyHexArtworkProps> = ({ space, radius,
       {(space.terrain === 'food' || space.terrain === 'energy' || space.terrain === 'settlement') && (
         <g transform={`translate(0, ${space.isPort || space.isOffshore ? -6 * s : 0})`}>
           <TileKindIcon
+            mapId={mapId}
             kind={space.terrain} size={27 * s} x={-13.5 * s} y={-13.5 * s}
             color={terrainIconColors[space.terrain]}
           />
@@ -204,8 +210,8 @@ export const EmptyHexArtwork: React.FC<EmptyHexArtworkProps> = ({ space, radius,
 
       {space.terrain === 'blank' && !space.isHillOfTara && (
         <g transform={`translate(0, ${space.isOffshore ? -7 * s : 0})`}>
-          <TileKindIcon kind="food" size={20 * s} x={-21 * s} y={-10 * s} color={terrainIconColors.food} />
-          <TileKindIcon kind="energy" size={20 * s} x={s} y={-10 * s} color={terrainIconColors.energy} />
+          <TileKindIcon mapId={mapId} kind="food" size={20 * s} x={-21 * s} y={-10 * s} color={terrainIconColors.food} />
+          <TileKindIcon mapId={mapId} kind="energy" size={20 * s} x={s} y={-10 * s} color={terrainIconColors.energy} />
         </g>
       )}
 
@@ -433,6 +439,7 @@ export const LandmarkArtwork: React.FC<LandmarkArtworkProps> = ({
 };
 
 interface TileSymbolProps {
+  mapId: MapId;
   tile: Tile;
   clan: ClanColor;
   radius: number;
@@ -440,6 +447,7 @@ interface TileSymbolProps {
 }
 
 export const PlacedTileArtwork: React.FC<TileSymbolProps> = ({
+  mapId,
   tile,
   clan,
   radius,
@@ -479,7 +487,7 @@ export const PlacedTileArtwork: React.FC<TileSymbolProps> = ({
       />
 
       <circle r={18 * s} fill="#173228" stroke="#fffdf1" strokeWidth={1.3 * s} />
-      <TileKindIcon kind={tile.kind} size={27 * s} x={-13.5 * s} y={-13.5 * s} />
+      <TileKindIcon mapId={mapId} kind={tile.kind} size={27 * s} x={-13.5 * s} y={-13.5 * s} />
 
       {tile.kind === 'settlement' && (
         <g>
@@ -511,17 +519,19 @@ export const PlacedTileArtwork: React.FC<TileSymbolProps> = ({
 };
 
 interface PlacedTileWrapperProps {
+  mapId: MapId;
   placed: PlacedTile;
   radius: number;
   isRecent?: boolean;
 }
 
 export const PlacedTileToken: React.FC<PlacedTileWrapperProps> = ({
+  mapId,
   placed,
   radius,
   isRecent = false,
 }) => (
   <g className={isRecent ? 'rebirth-tile-pop' : undefined}>
-    <PlacedTileArtwork tile={placed.tile} clan={placed.clan} radius={radius} />
+    <PlacedTileArtwork mapId={mapId} tile={placed.tile} clan={placed.clan} radius={radius} />
   </g>
 );

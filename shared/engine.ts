@@ -1,7 +1,7 @@
 import {
   IRELAND_PUBLIC_MISSIONS,
   IRELAND_ROUND_TOWER_TOKENS,
-  SCOTLAND_SECRET_MISSIONS,
+  getSecretMissionDeck,
 } from './cards';
 import {
   getAllConnectedComponents,
@@ -39,7 +39,7 @@ import type {
   SettlementGroup,
   Tile,
 } from './types';
-import { CLAN_META } from './types';
+import { CLAN_META, getTileLabelsTh } from './types';
 
 export interface CreateGameOptions {
   roomCode: string;
@@ -175,7 +175,7 @@ export function createInitialGameState(options: CreateGameOptions): GameState {
   }
 
   const cathedrals: Record<string, CathedralState> = {};
-  if (mapId === 'scotland') {
+  if (mapId !== 'ireland') {
     for (const sp of boardMap.spaces) {
       if (sp.terrain === 'cathedral' && sp.cathedralId) {
         cathedrals[sp.cathedralId] = {
@@ -189,10 +189,7 @@ export function createInitialGameState(options: CreateGameOptions): GameState {
     }
   }
 
-  let secretMissionDeck: SecretMissionCard[] = [];
-  if (mapId === 'scotland') {
-    secretMissionDeck = shuffle(SCOTLAND_SECRET_MISSIONS, rng);
-  }
+  const secretMissionDeck = shuffle(getSecretMissionDeck(mapId), rng);
 
   const roundTowers: Record<string, RoundTowerState> = {};
   let publicMissions: PublicMissionCard[] = [];
@@ -232,7 +229,7 @@ export function createInitialGameState(options: CreateGameOptions): GameState {
       rng
     );
     const initialMissions: SecretMissionCard[] = [];
-    if (mapId === 'scotland' && secretMissionDeck.length > 0) {
+    if (secretMissionDeck.length > 0) {
       initialMissions.push(secretMissionDeck.shift()!);
     }
 
@@ -587,6 +584,15 @@ export function evaluateMissionCondition(
       const current = getPlayerLargestNetworkSize(spaceById, placements, playerId);
       return { current, target: condition.minSize, completed: current >= condition.minSize };
     }
+    case 'connect_spaces': {
+      const ownedSpaces = Object.keys(placements).filter((id) => placements[id].ownerId === playerId);
+      const targets = new Set(condition.spaceIds);
+      const networks = getAllConnectedComponents(ownedSpaces, spaceById, (id) => placements[id]?.ownerId === playerId);
+      const current = networks.reduce((best, network) => Math.max(
+        best, network.filter((id) => targets.has(id)).length
+      ), 0);
+      return { current, target: targets.size, completed: current === targets.size };
+    }
     case 'settlement_sole_control': {
       let current = 0;
       for (const group of boardMap.settlementGroups) {
@@ -854,7 +860,7 @@ export function previewMove(
   // Scotland Cathedrals (first adjacent unclaimed cathedral)
   let cathedralClaimed: MovePreview['cathedralClaimed'] | undefined;
   const simCathedrals: Record<string, CathedralState> = { ...state.cathedrals };
-  if (state.mapId === 'scotland') {
+  if (state.mapId !== 'ireland') {
     for (const [cathId, cath] of Object.entries(state.cathedrals)) {
       if (cath.claimedByPlayerId === null && adjSpaceIds.has(cath.spaceId)) {
         cathedralClaimed = { cathedralId: cathId, cathedralNameTh: cath.nameTh };
@@ -1015,6 +1021,7 @@ export function applyMove(state: GameState, playerId: string, spaceId: string): 
   }
 
   const activePlayer = nextPlayers[playerId];
+  const tileLabels = getTileLabelsTh(state.mapId);
   const breakdownTh: string[] = [];
   const scoreAwards: InGameScoreAward[] = [];
   const awardPoints = (recipientId: string, category: InGameScoreAward['category'], points: number) => {
@@ -1025,12 +1032,12 @@ export function applyMove(state: GameState, playerId: string, spaceId: string): 
   // 1. Farm cluster & port/offshore
   if (preview.farmClusterPoints > 0) {
     awardPoints(playerId, preview.tile.kind === 'food' ? 'food' : 'energy', preview.farmClusterPoints);
-    const kindTh = preview.tile.kind === 'food' ? 'ฟาร์มอาหาร' : 'ฟาร์มพลังงาน';
+    const kindTh = tileLabels[preview.tile.kind];
     breakdownTh.push(`${kindTh}เชื่อมต่อ ${preview.farmClusterPoints} ช่อง (+${preview.farmClusterPoints})`);
   }
   if (preview.portOrOffshorePoints > 0) {
     awardPoints(playerId, 'coastal', preview.portOrOffshorePoints);
-    const bonusLabel = state.mapId === 'scotland' ? 'ท่าเรือ' : 'นอกชายฝั่ง';
+    const bonusLabel = targetSpace.isPort ? 'ท่าเรือ' : 'นอกชายฝั่ง';
     breakdownTh.push(`พื้นที่${bonusLabel} (+${preview.portOrOffshorePoints})`);
   }
 
@@ -1046,7 +1053,7 @@ export function applyMove(state: GameState, playerId: string, spaceId: string): 
           : `${nextPlayers[aw.playerId].name}(${clanLabel}) +${aw.points}`
       );
     }
-    breakdownTh.push(`ชุมชน "${sc.groupNameTh}" สมบูรณ์: ${parts.join(', ')}`);
+    breakdownTh.push(`"${sc.groupNameTh}" ครบแล้ว: ${parts.join(', ')}`);
   }
 
   // 3. Castles
@@ -1171,12 +1178,8 @@ export function applyMove(state: GameState, playerId: string, spaceId: string): 
     targetSpace.regionTh ??
     spaceId;
 
-  const tileLabelTh =
-    preview.tile.kind === 'food'
-      ? 'ฟาร์มอาหาร'
-      : preview.tile.kind === 'energy'
-        ? 'ฟาร์มพลังงาน'
-        : `ชุมชน (ค่า ${preview.tile.value})`;
+  const tileLabelTh = tileLabels[preview.tile.kind] +
+    (preview.tile.kind === 'settlement' ? ` (ค่า ${preview.tile.value})` : '');
 
   const timestamp = Date.now();
   const logEntry: ActionLogEntry = {
@@ -1402,7 +1405,7 @@ export function computeFinalScoring(state: GameState): GameOverSummary {
         controlsCastle(b.playerId, boardMap.stirlingCastleId) -
         controlsCastle(a.playerId, boardMap.stirlingCastleId);
       if (stDiff !== 0) return stDiff;
-    } else {
+    } else if (state.mapId === 'ireland') {
       const blDiff =
         controlsCastle(b.playerId, boardMap.blarneyCastleId) -
         controlsCastle(a.playerId, boardMap.blarneyCastleId);
@@ -1446,7 +1449,7 @@ export function computeFinalScoring(state: GameState): GameOverSummary {
             tieBreakerUsedTh = 'ตัดสินผู้ชนะด้วยจำนวนปราสาทที่ควบคุมทั้งหมด';
             top.tieBreakerNoteTh = `ชนะไทเบรก: ครองปราสาทมากกว่า (${top.castleCount} แห่ง)`;
           }
-        } else {
+        } else if (state.mapId === 'ireland') {
           if (
             controlsCastle(top.playerId, boardMap.blarneyCastleId) !==
             controlsCastle(cur.playerId, boardMap.blarneyCastleId)
@@ -1460,6 +1463,9 @@ export function computeFinalScoring(state: GameState): GameOverSummary {
             tieBreakerUsedTh = 'ตัดสินผู้ชนะด้วยจำนวนปราสาทที่ควบคุมทั้งหมด';
             top.tieBreakerNoteTh = `ชนะไทเบรก: ครองปราสาทมากกว่า (${top.castleCount} แห่ง)`;
           }
+        } else {
+          tieBreakerUsedTh = 'ตัดสินผู้ชนะด้วยจำนวนปราสาทที่ควบคุมทั้งหมด';
+          top.tieBreakerNoteTh = `ชนะไทเบรก: ครองปราสาทมากกว่า (${top.castleCount} แห่ง)`;
         }
       }
     }

@@ -23,8 +23,8 @@ import {
 import { getMissionProgress, previewMove } from '../../shared/engine';
 import { TileKindIcon, terrainIconColors } from './BoardTiles';
 import { getBoardMap } from '../../shared/maps';
-import { CLAN_META } from '../../shared/types';
-import type { MissionCondition, MovePreview, SanitizedGameState, Tile } from '../../shared/types';
+import { CLAN_META, getTileLabelsTh } from '../../shared/types';
+import type { MapId, MissionCondition, MovePreview, SanitizedGameState, Tile } from '../../shared/types';
 import {
   isMuted as getInitialMuted,
   playCastleCapture,
@@ -46,7 +46,15 @@ interface GameHudProps {
   onLeaveRoom: () => void;
 }
 
-function describeTileTh(tile: Tile): { title: string; subtitle: string; bg: string } {
+function describeTileTh(tile: Tile, mapId: MapId): { title: string; subtitle: string; bg: string } {
+  if (mapId === 'dubai') {
+    const label = getTileLabelsTh(mapId)[tile.kind];
+    return {
+      title: tile.kind === 'settlement' ? `${label} (อิทธิพล ${tile.value})` : label,
+      subtitle: tile.kind === 'settlement' ? 'วางในเขตก่อสร้าง' : `วางบนพื้นที่${label}หรือช่องทะเลทรายว่าง`,
+      bg: { food: '#647a3c', energy: '#305761', settlement: '#995722' }[tile.kind],
+    };
+  }
   if (tile.kind === 'food') {
     return {
       title: 'ฟาร์มอาหาร',
@@ -105,11 +113,11 @@ function getMissionAreas(condition: MissionCondition): (keyof typeof missionArea
   }
 }
 
-function TileBadgeIcon({ tile }: { tile: Tile }) {
-  const meta = describeTileTh(tile);
+function TileBadgeIcon({ tile, mapId }: { tile: Tile; mapId: MapId }) {
+  const meta = describeTileTh(tile, mapId);
   return (
     <div className="tile-badge-icon" style={{ background: meta.bg }} aria-hidden="true">
-      <TileKindIcon kind={tile.kind} size={27} />
+      <TileKindIcon mapId={mapId} kind={tile.kind} size={27} />
       {tile.kind === 'settlement' && <span>{tile.value}</span>}
     </div>
   );
@@ -342,7 +350,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         >
           <Award size={15} />
           <span className="mobile-drawer-label">
-            {gameState.mapId === 'scotland' ? 'ภารกิจลับ' : 'ภารกิจ'}
+            {gameState.mapId !== 'ireland' ? 'ภารกิจลับ' : 'ภารกิจ'}
           </span>
         </button>
         <button
@@ -509,13 +517,13 @@ export const GameHud: React.FC<GameHudProps> = ({
             <div className="hand-tile-box">
               {me?.handTile ? (
                 <>
-                  <TileBadgeIcon tile={me.handTile} />
+                  <TileBadgeIcon tile={me.handTile} mapId={gameState.mapId} />
                   <div>
                     <div style={{ fontWeight: 700, fontSize: '0.94rem', fontFamily: 'var(--font-display)' }}>
-                      ในมือ: {describeTileTh(me.handTile).title}
+                      ในมือ: {describeTileTh(me.handTile, gameState.mapId).title}
                     </div>
                     <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-                      {describeTileTh(me.handTile).subtitle} • เหลืออีก {me.remainingTilesCount} แผ่น
+                      {describeTileTh(me.handTile, gameState.mapId).subtitle} • เหลืออีก {me.remainingTilesCount} แผ่น
                     </div>
                   </div>
                 </>
@@ -567,12 +575,14 @@ export const GameHud: React.FC<GameHudProps> = ({
                         {movePreview.farmClusterPoints > 0 && (
                           <span className="preview-chip">
                             <Sprout size={13} color="var(--emerald)" />
-                            กลุ่มฟาร์ม +{movePreview.farmClusterPoints}
+                            {gameState.mapId === 'dubai'
+                              ? `กลุ่ม${getTileLabelsTh(gameState.mapId)[movePreview.tile.kind]}`
+                              : 'กลุ่มฟาร์ม'} +{movePreview.farmClusterPoints}
                           </span>
                         )}
                         {movePreview.portOrOffshorePoints > 0 && (
                           <span className="preview-chip">
-                            {gameState.mapId === 'scotland' ? 'ท่าเรือ' : 'นอกชายฝั่ง'} +
+                            {gameState.mapId !== 'ireland' ? 'ท่าเรือ' : 'นอกชายฝั่ง'} +
                             {movePreview.portOrOffshorePoints}
                           </span>
                         )}
@@ -697,7 +707,7 @@ export const GameHud: React.FC<GameHudProps> = ({
                 onClick={() => setRightTab('missions')}
                 style={{ fontSize: '0.84rem', padding: '7px 8px' }}
               >
-                {gameState.mapId === 'scotland' ? 'ภารกิจลับ' : 'ภารกิจ & หอคอย'}
+                {gameState.mapId !== 'ireland' ? 'ภารกิจลับ' : 'ภารกิจ & หอคอย'}
               </button>
               <button
                 type="button"
@@ -721,7 +731,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           {rightTab === 'missions' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {/* SCOTLAND: Secret Missions */}
-              {gameState.mapId === 'scotland' && (
+              {gameState.mapId !== 'ireland' && (
                 <div className="section-card">
                   <div className="section-title">
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -763,9 +773,10 @@ export const GameHud: React.FC<GameHudProps> = ({
                               {areas.map((area) => (
                                 <span key={area} style={{ backgroundColor: missionAreas[area].color }}>
                                   {(area === 'food' || area === 'energy' || area === 'settlement') && (
-                                    <TileKindIcon kind={area} size={13} color="#23382a" />
+                                    <TileKindIcon mapId={gameState.mapId} kind={area} size={13} color="#23382a" />
                                   )}
-                                  {missionAreas[area].label}
+                                  {gameState.mapId === 'dubai' && (area === 'food' || area === 'energy' || area === 'settlement')
+                                    ? getTileLabelsTh(gameState.mapId)[area] : missionAreas[area].label}
                                 </span>
                               ))}
                             </div>

@@ -3,6 +3,7 @@ import {
   applyMove,
   computeFinalScoring,
   createInitialGameState,
+  evaluateMissionCondition,
   getLegalSpaces,
   getMissionProgress,
   previewMove,
@@ -487,9 +488,9 @@ describe('Rebirth Game Engine', () => {
     expect(p1Standing.roundTowerEndgameScore).toBe(2);
   });
 
-  it('plays a complete 2P and 4P game to finish on both Scotland and Ireland without errors', () => {
-    for (const mapId of ['scotland', 'ireland'] as const) {
-      for (const count of [2, 4] as const) {
+  it('plays through to the final score on every map with 2–4 players', () => {
+    for (const mapId of ['scotland', 'ireland', 'thailand', 'iceland', 'dubai'] as const) {
+      for (const count of [2, 3, 4] as const) {
         const roster = Array.from({ length: count }, (_, idx) => ({
           id: `p${idx + 1}`,
           name: `ผู้เล่น ${idx + 1}`,
@@ -527,7 +528,7 @@ describe('Rebirth Game Engine', () => {
           );
         }
 
-        if (mapId === 'scotland') {
+        if (mapId !== 'ireland') {
           const prog = getMissionProgress(state.players.p1.secretMissions[0], state, 'p1');
           expect(prog.target).toBeGreaterThan(0);
         } else {
@@ -536,5 +537,27 @@ describe('Rebirth Game Engine', () => {
         }
       }
     }
+  });
+
+  it('requires both banks of the Chao Phraya to be connected by the same clan', () => {
+    const state = createInitialGameState({
+      roomCode: 'THAI',
+      mapId: 'thailand',
+      seed: 1,
+      players: [
+        { id: 'p1', name: 'A', clan: 'red' },
+        { id: 'p2', name: 'B', clan: 'blue' },
+      ],
+    });
+    const condition = { type: 'connect_spaces', spaceIds: ['-1,0', '1,0'] } as const;
+    const mission = { ...condition, spaceIds: [...condition.spaceIds] };
+    const tile = { id: 'food', kind: 'food', value: 1 } as const;
+    state.boardPlacements['-1,0'] = { tile, ownerId: 'p1', clan: 'red', placedTurn: 1 };
+    state.boardPlacements['1,0'] = { tile, ownerId: 'p1', clan: 'red', placedTurn: 3 };
+    expect(evaluateMissionCondition(mission, state, 'p1').completed).toBe(false);
+    state.boardPlacements['0,0'] = { tile, ownerId: 'p2', clan: 'blue', placedTurn: 2 };
+    expect(evaluateMissionCondition(mission, state, 'p1').completed).toBe(false);
+    state.boardPlacements['0,0'] = { tile, ownerId: 'p1', clan: 'red', placedTurn: 4 };
+    expect(evaluateMissionCondition(mission, state, 'p1').completed).toBe(true);
   });
 });

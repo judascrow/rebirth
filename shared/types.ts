@@ -1,8 +1,15 @@
-export type MapId = 'scotland' | 'ireland';
+export type MapId = 'scotland' | 'ireland' | 'thailand' | 'iceland' | 'dubai';
 
 export type ClanColor = 'red' | 'blue' | 'yellow' | 'purple';
 
 export type TileKind = 'food' | 'energy' | 'settlement';
+
+const DEFAULT_TILE_LABELS = { food: 'ฟาร์มอาหาร', energy: 'ฟาร์มพลังงาน', settlement: 'ชุมชน' };
+const DUBAI_TILE_LABELS = { food: 'เหมืองแร่', energy: 'บ่อน้ำมัน', settlement: 'อาคาร' };
+
+export function getTileLabelsTh(mapId: MapId): Readonly<Record<TileKind, string>> {
+  return mapId === 'dubai' ? DUBAI_TILE_LABELS : DEFAULT_TILE_LABELS;
+}
 
 export type TerrainType =
   | 'food'
@@ -132,6 +139,7 @@ export type MissionCondition =
   | { type: 'balanced_farms'; eachCount: number }
   | { type: 'port_or_offshore_tiles'; count: number }
   | { type: 'connected_network_size'; minSize: number }
+  | { type: 'connect_spaces'; spaceIds: string[] }
   | { type: 'settlement_sole_control'; count: number }
   | { type: 'settlement_participated'; count: number }
   | { type: 'settlement_large_participated'; minGroupSize: number; count: number }

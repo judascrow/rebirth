@@ -68,7 +68,27 @@ const MAP_SUMMARIES: Record<
       'ตัดสินเสมอ: ปราสาทบลาร์นีย์ → แผ่นติดเนินเขาทารามากสุด → จำนวนปราสาททั้งหมด',
     ],
   },
+  thailand: {
+    nameTh: 'ไทย',
+    badgeTh: 'ลุ่มน้ำเจ้าพระยา',
+    taglineTh: 'ฟื้นฟูฟาร์มริมน้ำและชิงจุดข้ามแม่น้ำสามแห่ง',
+    featuresTh: ['ท่าข้ามให้ +1 คะแนน', 'เชื่อมทุ่งสองฝั่งด้วยไทล์ของคุณ', 'รับภารกิจลับจากวิหาร'],
+  },
+  iceland: {
+    nameTh: 'ไอซ์แลนด์',
+    badgeTh: 'วงแหวนภูเขาไฟ',
+    taglineTh: 'ขยายเครือข่ายพลังงานรอบเขตภูเขาไฟกลางเกาะ',
+    featuresTh: ['พื้นที่กลางเกาะวางไทล์ไม่ได้', 'เชื่อมลานพลังงานสองฝั่ง', 'รับภารกิจลับจากวิหาร'],
+  },
+  dubai: {
+    nameTh: 'ดูไบ',
+    badgeTh: 'มหานครกลางทะเลทราย',
+    taglineTh: 'ขยายเหมืองแร่กับบ่อน้ำมัน แล้วชิงที่สร้างตึกริมอ่าว',
+    featuresTh: ['เหมืองแร่และบ่อน้ำมันคิดคะแนนจากกลุ่มที่เชื่อมกัน', 'เขตก่อสร้าง 4 ช่องให้สูงสุด 25 คะแนนเมื่อครองเดี่ยว', 'แข่งทำภารกิจพัฒนาเมืองและเครือข่ายส่งออก'],
+  },
 };
+
+const MAP_CHOICES = Object.keys(MAP_SUMMARIES) as MapId[];
 
 export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   status,
@@ -323,7 +343,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 </div>
 
                 <div className="map-cards">
-                  {(['scotland', 'ireland'] as MapId[]).map((mapKey) => {
+                  {MAP_CHOICES.map((mapKey) => {
                     const info = MAP_SUMMARIES[mapKey];
                     const isSelected = lobby.mapId === mapKey;
                     return (
@@ -334,7 +354,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         onClick={() => isHost && onSelectMap(mapKey)}
                         className={`map-card ${isSelected ? 'selected' : ''} ${!isHost ? 'readonly' : ''}`}
                       >
-                        <img className="lobby-map-art" src={`/art/${mapKey}.jpg`} alt="" />
+                        {(mapKey === 'scotland' || mapKey === 'ireland') && (
+                          <img className="lobby-map-art" src={`/art/${mapKey}.jpg`} alt="" />
+                        )}
                         <span className={`map-card-badge ${mapKey}`}>{info.badgeTh}</span>
                         <h3 style={{ fontSize: '1.08rem', fontWeight: 700 }}>{info.nameTh}</h3>
                         <p style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
@@ -462,7 +484,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   <div className="form-group">
                     <span className="form-label">เลือกแผนที่เริ่มต้น (เปลี่ยนได้ในห้อง)</span>
                     <div className="map-cards">
-                      {(['scotland', 'ireland'] as MapId[]).map((mapKey) => {
+                      {MAP_CHOICES.map((mapKey) => {
                         const info = MAP_SUMMARIES[mapKey];
                         const active = selectedMap === mapKey;
                         return (
@@ -537,10 +559,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </section>
               <div className="panel-heading">
                 <Shield size={20} color="var(--emerald)" />
-                <span>ความแตกต่างของแผนที่ทั้งสอง</span>
+                <span>แผนที่และจุดเด่น</span>
               </div>
 
-              {(['scotland', 'ireland'] as MapId[]).map((mapKey) => {
+              {MAP_CHOICES.map((mapKey) => {
                 const info = MAP_SUMMARIES[mapKey];
                 return (
                   <div
@@ -555,7 +577,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       gap: 6,
                     }}
                   >
-                    <img className="lobby-map-art" src={`/art/${mapKey}.jpg`} alt="" />
+                    {(mapKey === 'scotland' || mapKey === 'ireland') && (
+                      <img className="lobby-map-art" src={`/art/${mapKey}.jpg`} alt="" />
+                    )}
                     <span className={`map-card-badge ${mapKey}`}>{info.badgeTh}</span>
                     <h3 style={{ fontSize: '1.04rem', fontWeight: 700 }}>{info.nameTh}</h3>
                     <ul className="map-feature-list">

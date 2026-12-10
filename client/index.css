@@ -352,6 +352,28 @@ select {
   background: url('/art/ireland.jpg') center / cover;
 }
 
+.rb-board-wrap[data-map='thailand'] {
+  background: radial-gradient(ellipse, #b4e7d3, #6fbace);
+}
+
+.rb-board-wrap[data-map='iceland'] {
+  background: radial-gradient(ellipse, #bfcedd, #6795b4);
+}
+
+.rb-board-wrap[data-map='dubai'] {
+  background: radial-gradient(ellipse at 20% 10%, #fbe2ab, #d6b47b 56%, #85bbc3);
+}
+
+.rb-board-wrap[data-map='dubai'] #terrain-blank stop:first-child { stop-color: #fff1d1; }
+.rb-board-wrap[data-map='dubai'] #terrain-blank stop:last-child { stop-color: #e7c789; }
+.rb-board-wrap[data-map='dubai'] #highland-shelf stop:first-child { stop-color: #ecce9a; }
+.rb-board-wrap[data-map='dubai'] #highland-shelf stop:last-child { stop-color: #cda76e; }
+
+.map-card-badge.dubai { background: #f8e4b9; color: #66431e; }
+
+.map-card-badge.thailand { background: #e9f4ca; color: #425819; }
+.map-card-badge.iceland { background: #deedf7; color: #294b68; }
+
 .conn-pill {
   display: inline-flex;
   align-items: center;
