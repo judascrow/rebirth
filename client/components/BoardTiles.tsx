@@ -11,14 +11,21 @@ import {
   type Tile,
 } from '../../shared/types';
 
-export function TileKindIcon({ kind, size, x, y }: {
+export const terrainIconColors = {
+  food: '#afc588',
+  energy: '#93c7c9',
+  settlement: '#d0ae8b',
+};
+
+export function TileKindIcon({ kind, size, x, y, color = '#fffdf1' }: {
   kind: Tile['kind'];
   size: number;
   x?: number;
   y?: number;
+  color?: string;
 }) {
   const Icon = { food: Wheat, energy: Zap, settlement: House }[kind];
-  return <Icon x={x} y={y} size={size} color="#fffdf1" strokeWidth={2.5} aria-hidden="true" />;
+  return <Icon x={x} y={y} size={size} color={color} strokeWidth={2.8} aria-hidden="true" />;
 }
 
 function BoardSprite({ name, size, y = 0 }: { name: string; size: number; y?: number }) {
@@ -56,20 +63,20 @@ export const BoardSvgDefs: React.FC = () => (
   <defs>
     {/* Terrain gradients */}
     <linearGradient id="terrain-food" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0%" stopColor="#EFF5CD" />
-      <stop offset="100%" stopColor="#D3E49F" />
+      <stop offset="0%" stopColor="#FAFDEB" />
+      <stop offset="100%" stopColor="#E6F3BE" />
     </linearGradient>
     <linearGradient id="terrain-energy" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0%" stopColor="#DCF1EE" />
-      <stop offset="100%" stopColor="#B8E0DB" />
+      <stop offset="0%" stopColor="#F0FCFA" />
+      <stop offset="100%" stopColor="#D1EFEB" />
     </linearGradient>
     <linearGradient id="terrain-blank" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0%" stopColor="#F5F0DC" />
-      <stop offset="100%" stopColor="#E3DCBE" />
+      <stop offset="0%" stopColor="#FFFDF1" />
+      <stop offset="100%" stopColor="#F1EED9" />
     </linearGradient>
     <linearGradient id="terrain-settlement" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0%" stopColor="#F7E8CC" />
-      <stop offset="100%" stopColor="#E7CCA1" />
+      <stop offset="0%" stopColor="#FFFAEE" />
+      <stop offset="100%" stopColor="#F5E3C2" />
     </linearGradient>
     <linearGradient id="terrain-castle" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stopColor="#E7E1D3" />
@@ -186,97 +193,19 @@ export const EmptyHexArtwork: React.FC<EmptyHexArtworkProps> = ({ space, radius,
 
   return (
     <g pointerEvents="none">
-      {space.terrain === 'food' && (
-        <g opacity={0.78}>
-          {/* Terraced crop rows */}
-          <path
-            d={`M ${-14 * s} ${-4 * s} Q 0 ${-9 * s} ${14 * s} ${-4 * s}`}
-            fill="none"
-            stroke="#8FAF48"
-            strokeWidth={1.7 * s}
-            strokeLinecap="round"
-          />
-          <path
-            d={`M ${-16 * s} ${3 * s} Q 0 ${-2 * s} ${16 * s} ${3 * s}`}
-            fill="none"
-            stroke="#8FAF48"
-            strokeWidth={1.7 * s}
-            strokeLinecap="round"
-          />
-          <path
-            d={`M ${-12 * s} ${10 * s} Q 0 ${5 * s} ${12 * s} ${10 * s}`}
-            fill="none"
-            stroke="#8FAF48"
-            strokeWidth={1.7 * s}
-            strokeLinecap="round"
-          />
-          {/* Wheat sprout */}
-          <path
-            d={`M 0 ${-1 * s} L 0 ${-13 * s} M 0 ${-7 * s} L ${-4 * s} ${-10 * s} M 0 ${-5 * s} L ${4 * s} ${-8 * s}`}
-            fill="none"
-            stroke="#6C8C2B"
-            strokeWidth={1.8 * s}
-            strokeLinecap="round"
+      {(space.terrain === 'food' || space.terrain === 'energy' || space.terrain === 'settlement') && (
+        <g transform={`translate(0, ${space.isPort || space.isOffshore ? -6 * s : 0})`}>
+          <TileKindIcon
+            kind={space.terrain} size={27 * s} x={-13.5 * s} y={-13.5 * s}
+            color={terrainIconColors[space.terrain]}
           />
         </g>
       )}
 
-      {space.terrain === 'energy' && (
-        <g opacity={0.82}>
-          {/* Sun & breeze waves */}
-          <circle cx={0} cy={-6 * s} r={5.2 * s} fill="#F4C753" opacity={0.85} />
-          <path
-            d={`M ${-12 * s} ${4 * s} Q ${-4 * s} ${0 * s} ${4 * s} ${4 * s} T ${14 * s} ${4 * s}`}
-            fill="none"
-            stroke="#3B8D86"
-            strokeWidth={1.8 * s}
-            strokeLinecap="round"
-          />
-          <path
-            d={`M ${-10 * s} ${10 * s} Q ${-2 * s} ${6 * s} ${6 * s} ${10 * s} T ${13 * s} ${10 * s}`}
-            fill="none"
-            stroke="#3B8D86"
-            strokeWidth={1.5 * s}
-            strokeLinecap="round"
-            opacity={0.75}
-          />
-        </g>
-      )}
-
-      {space.terrain === 'blank' && (
-        <g opacity={0.62}>
-          {/* Wildflower meadow tuft */}
-          <path
-            d={`M ${-6 * s} ${8 * s} Q ${-8 * s} ${1 * s} ${-11 * s} ${-2 * s} M ${-6 * s} ${8 * s} Q ${-5 * s} ${0 * s} ${-4 * s} ${-4 * s} M ${-6 * s} ${8 * s} Q ${-2 * s} ${2 * s} ${1 * s} ${-1 * s}`}
-            fill="none"
-            stroke="#7B8E5B"
-            strokeWidth={1.5 * s}
-            strokeLinecap="round"
-          />
-          <circle cx={7 * s} cy={-4 * s} r={2.1 * s} fill="#E0A93E" />
-          <circle cx={10 * s} cy={3 * s} r={1.8 * s} fill="#8FA86C" />
-        </g>
-      )}
-
-      {space.terrain === 'settlement' && (
-        <g opacity={0.72}>
-          {/* Cobblestone plaza ring */}
-          <circle
-            cx={0}
-            cy={0}
-            r={12 * s}
-            fill="none"
-            stroke="#B68B52"
-            strokeWidth={1.5 * s}
-            strokeDasharray={`${3.2 * s} ${2.5 * s}`}
-          />
-          <path
-            d={`M ${-6 * s} ${4 * s} L ${-6 * s} ${-2 * s} L 0 ${-7 * s} L ${6 * s} ${-2 * s} L ${6 * s} ${4 * s} Z`}
-            fill="none"
-            stroke="#9B6F39"
-            strokeWidth={1.5 * s}
-            strokeLinejoin="round"
-          />
+      {space.terrain === 'blank' && !space.isHillOfTara && (
+        <g transform={`translate(0, ${space.isOffshore ? -7 * s : 0})`}>
+          <TileKindIcon kind="food" size={20 * s} x={-21 * s} y={-10 * s} color={terrainIconColors.food} />
+          <TileKindIcon kind="energy" size={20 * s} x={s} y={-10 * s} color={terrainIconColors.energy} />
         </g>
       )}
 
@@ -284,9 +213,9 @@ export const EmptyHexArtwork: React.FC<EmptyHexArtworkProps> = ({ space, radius,
       {space.isPort && (
         <g transform={`translate(0, ${14 * s})`}>
           <rect
-            x={-13 * s}
+            x={-19 * s}
             y={-5.5 * s}
-            width={26 * s}
+            width={38 * s}
             height={11 * s}
             rx={5 * s}
             fill="#1D5C7A"
@@ -301,7 +230,7 @@ export const EmptyHexArtwork: React.FC<EmptyHexArtworkProps> = ({ space, radius,
             fontWeight={700}
             fill="#FFFFFF"
           >
-            ท่าเรือ+1
+            ท่าเรือ +1
           </text>
         </g>
       )}
@@ -326,7 +255,7 @@ export const EmptyHexArtwork: React.FC<EmptyHexArtworkProps> = ({ space, radius,
             fontWeight={700}
             fill="#FFFFFF"
           >
-            ทะเล+1
+            +1
           </text>
         </g>
       )}

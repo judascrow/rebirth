@@ -21,10 +21,10 @@ import {
   X,
 } from 'lucide-react';
 import { getMissionProgress, previewMove } from '../../shared/engine';
-import { TileKindIcon } from './BoardTiles';
+import { TileKindIcon, terrainIconColors } from './BoardTiles';
 import { getBoardMap } from '../../shared/maps';
 import { CLAN_META } from '../../shared/types';
-import type { MovePreview, SanitizedGameState, Tile } from '../../shared/types';
+import type { MissionCondition, MovePreview, SanitizedGameState, Tile } from '../../shared/types';
 import {
   isMuted as getInitialMuted,
   playCastleCapture,
@@ -66,6 +66,43 @@ function describeTileTh(tile: Tile): { title: string; subtitle: string; bg: stri
     subtitle: 'วางบนช่องนิคมเมืองที่ยังว่าง',
     bg: 'linear-gradient(135deg, #d28a2d, #9f5f12)',
   };
+}
+
+const missionAreas = {
+  food: { label: 'ฟาร์มอาหาร', color: terrainIconColors.food },
+  energy: { label: 'ฟาร์มพลังงาน', color: terrainIconColors.energy },
+  settlement: { label: 'ชุมชน', color: terrainIconColors.settlement },
+  castle: { label: 'รอบปราสาท', color: '#c4bcae' },
+  cathedral: { label: 'รอบอาสนวิหาร', color: '#d9c8e6' },
+  port: { label: 'ท่าเรือ', color: '#abd4e5' },
+  network: { label: 'หลายประเภทพื้นที่', color: '#dce9d5' },
+};
+
+function getMissionAreas(condition: MissionCondition): (keyof typeof missionAreas)[] {
+  switch (condition.type) {
+    case 'farm_cluster_size':
+    case 'farm_cluster_count':
+      return condition.kind === 'any' ? ['food', 'energy'] : [condition.kind];
+    case 'total_tiles_kind':
+      return [condition.kind];
+    case 'balanced_farms':
+      return ['food', 'energy'];
+    case 'settlement_sole_control':
+    case 'settlement_participated':
+    case 'settlement_large_participated':
+      return ['settlement'];
+    case 'control_castles':
+    case 'control_specific_castles':
+    case 'adjacent_castles':
+    case 'connect_castles':
+      return ['castle'];
+    case 'adjacent_cathedrals':
+      return ['cathedral'];
+    case 'port_or_offshore_tiles':
+      return ['port'];
+    default:
+      return ['network'];
+  }
 }
 
 function TileBadgeIcon({ tile }: { tile: Tile }) {
@@ -711,14 +748,26 @@ export const GameHud: React.FC<GameHudProps> = ({
                           ? Math.min(100, Math.round((progress.current / Math.max(1, progress.target)) * 100))
                           : 0;
 
+                        const areas = getMissionAreas(mission.condition);
                         return (
                           <div
                             key={mission.id}
                             className={`mission-card ${progress?.completed ? 'completed' : ''}`}
+                            style={{ borderInlineStart: `4px solid ${missionAreas[areas[0]].color}` }}
                           >
                             <div className="mission-head">
                               <span className="mission-title">{mission.titleTh}</span>
                               <span className="mission-pts">+{mission.points} แต้ม</span>
+                            </div>
+                            <div className="mission-area-tags">
+                              {areas.map((area) => (
+                                <span key={area} style={{ backgroundColor: missionAreas[area].color }}>
+                                  {(area === 'food' || area === 'energy' || area === 'settlement') && (
+                                    <TileKindIcon kind={area} size={13} color="#23382a" />
+                                  )}
+                                  {missionAreas[area].label}
+                                </span>
+                              ))}
                             </div>
                             <p className="mission-desc">{mission.descriptionTh}</p>
                             {progress && (

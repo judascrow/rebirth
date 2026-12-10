@@ -19,6 +19,8 @@ import {
   hexPointsString,
   LandmarkArtwork,
   PlacedTileArtwork,
+  TileKindIcon,
+  terrainIconColors,
   PlacedTileToken,
 } from './BoardTiles';
 
@@ -476,6 +478,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
   const handleSpaceClick = useCallback(
     (spaceId: string) => {
       if (dragStateRef.current.movedDistance > 6) return;
+      setHoveredSpaceId(spaceId);
       if (!isMyTurn || gameState.phase !== 'playing') return;
       if (!legalSet.has(spaceId)) {
         if (selectedSpaceId) {
@@ -495,6 +498,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
 
   const handleBackdropClick = useCallback(() => {
     if (dragStateRef.current.movedDistance > 6) return;
+    setHoveredSpaceId(null);
     if (selectedSpaceId) {
       onSelectSpace(null);
     }
@@ -503,6 +507,15 @@ export const HexBoard: React.FC<HexBoardProps> = ({
   const selectedPos = selectedSpaceId ? posById.get(selectedSpaceId) : undefined;
   const hexPoints = useMemo(() => hexPointsString(HEX_RADIUS), []);
   const hexInnerPoints = useMemo(() => hexPointsString(HEX_RADIUS * 0.92), []);
+
+  const focusedSettlementId = [hoveredSpaceId, selectedSpaceId]
+    .map((id) => id && !blockedSet.has(id) ? posById.get(id)?.space.settlementGroupId : undefined)
+    .find(Boolean);
+  const focusedSettlement = settlementOverlays.find(({ group }) => group.id === focusedSettlementId);
+  const inspectedSpace = hoveredSpaceId ? posById.get(hoveredSpaceId)?.space : selectedPos?.space;
+  const settlementAwards = movePreview?.settlementCompletions.find(
+    ({ groupId }) => groupId === focusedSettlementId
+  )?.awards;
 
   const hoveredInfo = useMemo(() => {
     if (!hoveredSpaceId) return null;
@@ -781,6 +794,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({
         {/* Ocean Background */}
         <rect x="0" y="0" width="100%" height="100%" fill="url(#ocean-bg)" opacity={0.36} />
         <rect x="0" y="0" width="100%" height="100%" fill="url(#sea-waves)" opacity={0.2} />
+        <rect x="0" y="0" width="100%" height="100%" fill="#eff9ef" opacity={0.6} />
 
         {/* World Pan & Zoom Group */}
         <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
@@ -851,6 +865,8 @@ export const HexBoard: React.FC<HexBoardProps> = ({
             const isRecent = gameState.lastMove?.spaceId === space.id;
             const isFarmPreview = previewFarmSet.has(space.id);
             const isHighlightPreview = previewHighlightSet.has(space.id);
+            const isFocusedSettlement = focusedSettlementId !== undefined &&
+              space.settlementGroupId === focusedSettlementId && !isBlocked;
 
             const castle = space.castleId ? gameState.castles[space.castleId] : undefined;
             const cathedral = space.cathedralId ? gameState.cathedrals[space.cathedralId] : undefined;
@@ -962,6 +978,10 @@ export const HexBoard: React.FC<HexBoardProps> = ({
                   </g>
                 )}
 
+                {isFocusedSettlement && (
+                  <polygon points={hexPointsString(HEX_RADIUS * 0.91)}
+                    fill="#ffd24a" fillOpacity={0.16} pointerEvents="none" />
+                )}
                 {/* Connected Farm Cluster / Affected Landmark preview highlight */}
                 {(isFarmPreview || isHighlightPreview) && !isSelected && (
                   <polygon
@@ -1008,7 +1028,8 @@ export const HexBoard: React.FC<HexBoardProps> = ({
           <g pointerEvents="none">
             {settlementOverlays.map(({ group, segments, cx, badgeY, filledCount, isComplete, clanInfluence }) => {
               const clanEntries = Object.entries(clanInfluence) as Array<[ClanColor, number]>;
-              const badgeWidth = Math.max(46, 36 + clanEntries.length * 22);
+              const focused = group.id === focusedSettlementId;
+              const badgeWidth = Math.max(64, 56 + clanEntries.length * 22);
 
               return (
                 <g key={`settle-group-${group.id}`}>
@@ -1019,11 +1040,11 @@ export const HexBoard: React.FC<HexBoardProps> = ({
                       y1={seg.y1}
                       x2={seg.x2}
                       y2={seg.y2}
-                      stroke={isComplete ? '#6B7280' : '#B45309'}
-                      strokeWidth={group.size > 1 ? 2.6 : 1.9}
+                      stroke={focused ? '#ffe065' : isComplete ? '#6B7280' : '#92400e'}
+                      strokeWidth={focused ? 5 : group.size > 1 ? 3.1 : 1.9}
                       strokeLinecap="round"
-                      strokeDasharray={isComplete ? undefined : '5 3'}
-                      opacity={isComplete ? 0.65 : 0.92}
+                      strokeDasharray={focused || isComplete ? undefined : '5 3'}
+                      opacity={focused ? 1 : isComplete ? 0.65 : 0.92}
                     />
                   ))}
 
@@ -1198,15 +1219,15 @@ export const HexBoard: React.FC<HexBoardProps> = ({
       {/* Bottom-Left Compact Thai Terrain Legend */}
       <div className="rb-board-legend">
         <span className="rb-legend-item">
-          <span className="rb-legend-dot" style={{ background: '#B9D46B', border: '1px solid #6C8C2B' }} />
+          <TileKindIcon kind="food" size={14} color={terrainIconColors.food} />
           ฟาร์มอาหาร
         </span>
         <span className="rb-legend-item">
-          <span className="rb-legend-dot" style={{ background: '#8AD1CA', border: '1px solid #3B8D86' }} />
+          <TileKindIcon kind="energy" size={14} color={terrainIconColors.energy} />
           ฟาร์มพลังงาน
         </span>
         <span className="rb-legend-item">
-          <span className="rb-legend-dot" style={{ background: '#E7CCA1', border: '1px solid #B45309' }} />
+          <TileKindIcon kind="settlement" size={14} color={terrainIconColors.settlement} />
           ชุมชน
         </span>
         <span className="rb-legend-item">
@@ -1220,10 +1241,41 @@ export const HexBoard: React.FC<HexBoardProps> = ({
       </div>
 
       {/* Bottom-Right Hover Space Inspector */}
-      {hoveredInfo && (
+      {(focusedSettlement || hoveredInfo) && (
         <div className="rb-board-inspector">
-          <div className="rb-inspector-title">{hoveredInfo.title}</div>
-          <div className="rb-inspector-detail">{hoveredInfo.detail}</div>
+          {focusedSettlement ? (
+            <>
+              <div className="rb-inspector-title">
+                {focusedSettlement.group.nameTh} · {focusedSettlement.filledCount}/{focusedSettlement.group.size} ช่อง
+              </div>
+              <div className="rb-inspector-detail">
+                {focusedSettlement.group.size === 1
+                  ? 'ได้คะแนนเท่าค่าอิทธิพลบนไทล์'
+                  : `คะแนนตามอันดับ ${focusedSettlement.group.payouts.join(' / ')} · ครองเดี่ยว +${focusedSettlement.group.soloBonus}`}
+              </div>
+              {inspectedSpace?.settlementGroupId === focusedSettlementId &&
+                (inspectedSpace?.isPort || inspectedSpace?.isOffshore) && (
+                <div className="rb-inspector-detail">
+                  {inspectedSpace.isPort ? 'ท่าเรือ' : 'นอกชายฝั่ง'} +1 คะแนน
+                </div>
+              )}
+              {Object.entries(focusedSettlement.clanInfluence).map(([clan, value]) => (
+                <div className="rb-inspector-detail" key={clan}>
+                  {CLAN_META[clan as ClanColor].nameTh} · อิทธิพล {value}
+                </div>
+              ))}
+              {settlementAwards?.map(({ playerId, points }) => (
+                <div className="rb-inspector-detail" key={playerId}>
+                  {gameState.players[playerId]?.name} จะได้ +{points} คะแนนเมื่อวาง
+                </div>
+              ))}
+            </>
+          ) : hoveredInfo && (
+            <>
+              <div className="rb-inspector-title">{hoveredInfo.title}</div>
+              <div className="rb-inspector-detail">{hoveredInfo.detail}</div>
+            </>
+          )}
         </div>
       )}
 
