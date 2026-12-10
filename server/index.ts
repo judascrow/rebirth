@@ -1,6 +1,6 @@
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, resolve, sep } from 'node:path';
-import type { ServerWebSocket } from 'bun';
+import { fileURLToPath } from 'node:url';
 import type {
   ClientToServerMessage,
   ServerToClientMessage,
@@ -13,8 +13,15 @@ export interface WsClientData {
   playerId: string | null;
 }
 
-const DIST_DIR = resolve(import.meta.dir, '../dist');
-const CLEANUP_INTERVAL_MS = 60_000;
+export interface GameSocket {
+  data: WsClientData;
+  readonly readyState: number;
+  send(data: string): void;
+  close(code: number, reason: string): void;
+}
+
+const DIST_DIR = fileURLToPath(new URL('../dist', import.meta.url));
+export const CLEANUP_INTERVAL_MS = 60_000;
 
 export function createServerRuntime(options?: {
   roomManager?: RoomManager;
@@ -23,10 +30,10 @@ export function createServerRuntime(options?: {
   const roomManager = options?.roomManager ?? new RoomManager();
   const distDir = options?.distDir ?? DIST_DIR;
 
-  // Map<roomCode, Map<playerId, ServerWebSocket<WsClientData>>>
-  const roomSockets = new Map<string, Map<string, ServerWebSocket<WsClientData>>>();
+  // Map<roomCode, Map<playerId, GameSocket>>
+  const roomSockets = new Map<string, Map<string, GameSocket>>();
 
-  function send(ws: ServerWebSocket<WsClientData>, msg: ServerToClientMessage): void {
+  function send(ws: GameSocket, msg: ServerToClientMessage): void {
     try {
       if (ws.readyState === 1) {
         ws.send(JSON.stringify(msg));
@@ -36,11 +43,11 @@ export function createServerRuntime(options?: {
     }
   }
 
-  function sendError(ws: ServerWebSocket<WsClientData>, code: string, messageTh: string): void {
+  function sendError(ws: GameSocket, code: string, messageTh: string): void {
     send(ws, { type: 'error', code, messageTh });
   }
 
-  function detachSocket(ws: ServerWebSocket<WsClientData>): {
+  function detachSocket(ws: GameSocket): {
     roomCode: string | null;
     playerId: string | null;
   } {
@@ -61,7 +68,7 @@ export function createServerRuntime(options?: {
   }
 
   function attachSocket(
-    ws: ServerWebSocket<WsClientData>,
+    ws: GameSocket,
     roomCode: string,
     playerId: string
   ): void {
@@ -130,7 +137,7 @@ export function createServerRuntime(options?: {
     roomSockets.delete(roomCode);
   }
 
-  function handleClientMessage(ws: ServerWebSocket<WsClientData>, raw: string): void {
+  function handleClientMessage(ws: GameSocket, raw: string): void {
     let msg: ClientToServerMessage;
     try {
       msg = JSON.parse(raw) as ClientToServerMessage;
@@ -399,14 +406,14 @@ export function createServerRuntime(options?: {
   }
 
   const websocket = {
-    open(_ws: ServerWebSocket<WsClientData>) {
+    open(_ws: GameSocket) {
       // Client waits to send create_room / join_room / reconnect
     },
-    message(ws: ServerWebSocket<WsClientData>, message: string | Buffer) {
+    message(ws: GameSocket, message: string | Buffer) {
       const raw = typeof message === 'string' ? message : new TextDecoder().decode(message);
       handleClientMessage(ws, raw);
     },
-    close(ws: ServerWebSocket<WsClientData>) {
+    close(ws: GameSocket) {
       const { roomCode, playerId } = detachSocket(ws);
       if (roomCode && playerId) {
         const lobby = roomManager.setPlayerConnected(roomCode, playerId, false);
