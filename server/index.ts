@@ -158,6 +158,11 @@ export function createServerRuntime(options?: {
           break;
         }
 
+        case 'list_rooms': {
+          send(ws, { type: 'public_rooms', rooms: roomManager.listPublicRooms() });
+          break;
+        }
+
         case 'create_room': {
           const prev = detachSocket(ws);
           if (prev.roomCode && prev.playerId) {
@@ -172,6 +177,7 @@ export function createServerRuntime(options?: {
             playerName: msg.playerName,
             clan: msg.clan,
             mapId: msg.mapId,
+            visibility: msg.visibility,
           });
           attachSocket(ws, res.roomCode, res.playerId);
           send(ws, {

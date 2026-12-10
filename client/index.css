@@ -410,6 +410,32 @@ select {
   width: 100%;
 }
 
+.public-room-list {
+  display: grid;
+  gap: 8px;
+}
+
+.public-room-list p,
+.public-room-row div div {
+  color: var(--ink-secondary);
+  font-size: 0.85rem;
+}
+
+.public-room-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--border-sage);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.public-room-row button {
+  flex-shrink: 0;
+}
+
 .lobby-map-art {
   display: block;
   width: 100%;

@@ -369,16 +369,27 @@ export interface RoomPlayer {
   isConnected: boolean;
 }
 
+export type RoomVisibility = 'public' | 'private';
+
+export interface PublicRoomSummary {
+  roomCode: string;
+  mapId: MapId;
+  hostName: string;
+  playerCount: number;
+}
+
 export interface RoomLobbyState {
   roomCode: string;
   hostId: string;
   mapId: MapId;
+  visibility: RoomVisibility;
   players: RoomPlayer[];
   status: 'lobby' | 'playing' | 'finished';
 }
 
 export type ClientToServerMessage =
-  | { type: 'create_room'; playerName: string; clan?: ClanColor; mapId?: MapId }
+  | { type: 'create_room'; playerName: string; clan?: ClanColor; mapId?: MapId; visibility?: RoomVisibility }
+  | { type: 'list_rooms' }
   | { type: 'join_room'; roomCode: string; playerName: string; clan?: ClanColor }
   | { type: 'reconnect'; roomCode: string; sessionToken: string }
   | { type: 'select_clan'; clan: ClanColor }
@@ -391,6 +402,7 @@ export type ClientToServerMessage =
   | { type: 'ping' };
 
 export type ServerToClientMessage =
+  | { type: 'public_rooms'; rooms: PublicRoomSummary[] }
   | {
       type: 'room_joined';
       roomCode: string;

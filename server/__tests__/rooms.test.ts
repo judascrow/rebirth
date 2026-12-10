@@ -358,11 +358,17 @@ describe('Server HTTP & WebSocket Runtime', () => {
     // Create & Join
     runtime.websocket.message(
       c1.ws,
-      JSON.stringify({ type: 'create_room', playerName: 'Host', clan: 'red', mapId: 'scotland' })
+      JSON.stringify({ type: 'create_room', playerName: 'Host', clan: 'red', mapId: 'scotland', visibility: 'public' })
     );
     const [joined1] = c1.drain();
     expect(joined1.type).toBe('room_joined');
     if (joined1.type !== 'room_joined') throw new Error('Expected room_joined');
+    runtime.roomManager.createRoom({ playerName: 'Private host' });
+    runtime.websocket.message(c2.ws, JSON.stringify({ type: 'list_rooms' }));
+    expect(c2.drain()).toEqual([{
+      type: 'public_rooms',
+      rooms: [{ roomCode: joined1.roomCode, mapId: 'scotland', hostName: 'Host', playerCount: 1 }],
+    }]);
 
     runtime.websocket.message(
       c2.ws,
@@ -383,6 +389,7 @@ describe('Server HTTP & WebSocket Runtime', () => {
     if (gs1.type !== 'game_state' || gs2.type !== 'game_state') {
       throw new Error('Expected game_state');
     }
+    expect(runtime.roomManager.listPublicRooms()).toEqual([]);
 
     // Verify zero hidden info leakage between sockets
     expect(gs1.state.players[joined1.playerId].handTile).not.toBeNull();

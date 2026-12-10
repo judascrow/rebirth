@@ -16,7 +16,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { CLAN_META } from '../../shared/types';
-import type { ClanColor, MapId, RoomLobbyState } from '../../shared/types';
+import type { ClanColor, MapId, PublicRoomSummary, RoomLobbyState, RoomVisibility } from '../../shared/types';
 import type { ConnectionStatus } from '../hooks/useGameSocket';
 
 const ALL_CLANS: ClanColor[] = ['red', 'blue', 'yellow', 'purple'];
@@ -27,7 +27,8 @@ interface LobbyScreenProps {
   savedPlayerName: string;
   playerId: string | null;
   lobby: RoomLobbyState | null;
-  onCreateRoom: (playerName: string, clan?: ClanColor, mapId?: MapId) => void;
+  publicRooms: PublicRoomSummary[] | null;
+  onCreateRoom: (playerName: string, clan?: ClanColor, mapId?: MapId, visibility?: RoomVisibility) => void;
   onJoinRoom: (roomCode: string, playerName: string, clan?: ClanColor) => void;
   onSelectClan: (clan: ClanColor) => void;
   onSelectMap: (mapId: MapId) => void;
@@ -75,6 +76,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   savedPlayerName,
   playerId,
   lobby,
+  publicRooms,
   onCreateRoom,
   onJoinRoom,
   onSelectClan,
@@ -88,6 +90,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const [roomCodeInput, setRoomCodeInput] = useState<string>(inviteRoomCode);
   const [selectedClan, setSelectedClan] = useState<ClanColor>('red');
   const [selectedMap, setSelectedMap] = useState<MapId>('scotland');
+  const [visibility, setVisibility] = useState<RoomVisibility>('private');
   const [copiedInvite, setCopiedInvite] = useState(false);
   const inviteUrl = lobby ? new URL(`?room=${lobby.roomCode}`, window.location.href).href : '';
   const isLocalhost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
@@ -102,7 +105,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!playerName.trim()) return;
-    onCreateRoom(playerName.trim(), selectedClan, selectedMap);
+    onCreateRoom(playerName.trim(), selectedClan, selectedMap, visibility);
   };
 
   const handleJoinSubmit = (e: React.FormEvent) => {
@@ -162,7 +165,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                 <div>
                   <div style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', fontWeight: 600 }}>
-                    รหัสห้องสำหรับชวนเพื่อน
+                    {lobby.visibility === 'public' ? 'ห้องสาธารณะ' : 'ห้องส่วนตัว'} · รหัสห้องสำหรับชวนเพื่อน
                   </div>
                   <div className="room-code-box" style={{ marginTop: 4 }}>
                     <span className="room-code-text">{lobby.roomCode}</span>
@@ -442,6 +445,21 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
                 {mode === 'create' && (
                   <div className="form-group">
+                    <label htmlFor="room-visibility" className="form-label">การเข้าห้อง</label>
+                    <select
+                      id="room-visibility"
+                      className="input-field"
+                      value={visibility}
+                      onChange={(event) => setVisibility(event.target.value === 'public' ? 'public' : 'private')}
+                    >
+                      <option value="private">ส่วนตัว · เข้าด้วยรหัสหรือลิงก์</option>
+                      <option value="public">สาธารณะ · แสดงในรายการห้อง</option>
+                    </select>
+                  </div>
+                )}
+
+                {mode === 'create' && (
+                  <div className="form-group">
                     <span className="form-label">เลือกแผนที่เริ่มต้น (เปลี่ยนได้ในห้อง)</span>
                     <div className="map-cards">
                       {(['scotland', 'ireland'] as MapId[]).map((mapKey) => {
@@ -484,6 +502,39 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
             {/* Right Info Panel: Comparing Scotland & Ireland */}
             <aside className="card lobby-panel">
+              <section aria-labelledby="public-rooms-heading" className="public-room-list">
+                <h2 id="public-rooms-heading" className="panel-heading">ห้องสาธารณะ</h2>
+                {publicRooms === null ? (
+                  <p>{status === 'online' ? 'กำลังโหลดรายการห้อง…' : 'รอเชื่อมต่อเซิร์ฟเวอร์เพื่อดูห้อง'}</p>
+                ) : publicRooms.length === 0 ? (
+                  <p>ยังไม่มีห้องสาธารณะที่เปิดรับผู้เล่น</p>
+                ) : (
+                  publicRooms.map((room) => (
+                    <div key={room.roomCode} className="public-room-row">
+                      <div>
+                        <strong>ห้องของ {room.hostName}</strong>
+                        <div>{MAP_SUMMARIES[room.mapId].nameTh} · {room.playerCount}/4 คน</div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        aria-label={`เข้าร่วมห้องของ ${room.hostName}`}
+                        onClick={() => {
+                          if (!playerName.trim()) {
+                            setMode('join');
+                            setRoomCodeInput(room.roomCode);
+                            document.getElementById('player-name-input')?.focus();
+                            return;
+                          }
+                          onJoinRoom(room.roomCode, playerName.trim(), selectedClan);
+                        }}
+                      >
+                        เข้าร่วม
+                      </button>
+                    </div>
+                  ))
+                )}
+              </section>
               <div className="panel-heading">
                 <Shield size={20} color="var(--emerald)" />
                 <span>ความแตกต่างของแผนที่ทั้งสอง</span>

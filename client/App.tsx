@@ -14,6 +14,7 @@ export function App() {
     playerId,
     roomCode,
     lobby,
+    publicRooms,
     gameState,
     errorMessage,
     infoMessage,
@@ -119,6 +120,7 @@ export function App() {
           savedPlayerName={savedPlayerName}
           playerId={playerId}
           lobby={lobby}
+          publicRooms={publicRooms}
           onCreateRoom={createRoom}
           onJoinRoom={joinRoom}
           onSelectClan={selectClan}

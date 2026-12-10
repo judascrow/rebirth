@@ -7,8 +7,10 @@ import type {
   ClanColor,
   GameState,
   MapId,
+  PublicRoomSummary,
   RoomLobbyState,
   RoomPlayer,
+  RoomVisibility,
   SanitizedGameState,
 } from '../shared/types';
 
@@ -42,6 +44,7 @@ interface InternalPlayer {
 }
 
 interface InternalRoom {
+  visibility: RoomVisibility;
   roomCode: string;
   hostId: string;
   mapId: MapId;
@@ -157,6 +160,7 @@ export class RoomManager {
       roomCode: room.roomCode,
       hostId: room.hostId,
       mapId: room.mapId,
+      visibility: room.visibility,
       players,
       status: room.status,
     };
@@ -207,8 +211,20 @@ export class RoomManager {
     return room?.gameState ?? null;
   }
 
+  listPublicRooms(): PublicRoomSummary[] {
+    return Array.from(this.rooms.values())
+      .filter((room) => room.visibility === 'public' && room.status === 'lobby' &&
+        room.players.length < 4 && room.players.some((player) => player.id === room.hostId && player.isConnected))
+      .map((room) => ({
+        roomCode: room.roomCode,
+        mapId: room.mapId,
+        hostName: this.getPlayerOrThrow(room, room.hostId).name,
+        playerCount: room.players.length,
+      }));
+  }
+
   createRoom(
-    params: { playerName: string; clan?: ClanColor; mapId?: MapId },
+    params: { playerName: string; clan?: ClanColor; mapId?: MapId; visibility?: RoomVisibility },
     now = Date.now()
   ): CreateRoomResult {
     const name = normalizeName(params.playerName ?? '');
@@ -230,7 +246,13 @@ export class RoomManager {
     const playerId = `p_${crypto.randomUUID().slice(0, 8)}`;
     const sessionToken = crypto.randomUUID();
 
+    const visibility = params.visibility ?? 'private';
+    if (visibility !== 'public' && visibility !== 'private') {
+      throw new RoomError('INVALID_VISIBILITY', 'กรุณาเลือกห้องสาธารณะหรือห้องส่วนตัว');
+    }
+
     const room: InternalRoom = {
+      visibility,
       roomCode,
       hostId: playerId,
       mapId,

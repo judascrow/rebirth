@@ -17,6 +17,7 @@ Rebirth เป็นเว็บเกมกระดานวางไทล์
 ### 2.1 ความสามารถที่อยู่ในขอบเขต
 
 - สร้างและเข้าร่วมห้องด้วยรหัสห้อง
+- เลือกเปิดห้องสาธารณะให้กดเข้าจากรายการห้อง หรือใช้ห้องส่วนตัวที่เข้าผ่านรหัสหรือลิงก์
 - รองรับผู้เล่น 2–4 คน และสีตระกูลไม่ซ้ำกัน 4 สี
 - เลือกแผนที่ Scotland หรือ Ireland
 - เล่นแบบผลัดตาและซิงโครไนซ์สถานะผ่าน WebSocket
@@ -31,7 +32,7 @@ Rebirth เป็นเว็บเกมกระดานวางไทล์
 ### 2.2 สิ่งที่ยังไม่อยู่ในขอบเขต
 
 - บัญชีผู้ใช้ การลงชื่อเข้าใช้ และโปรไฟล์ถาวร
-- matchmaking สาธารณะ รายชื่อห้อง หรือผู้ชม
+- การจับคู่ผู้เล่นอัตโนมัติและโหมดผู้ชม
 - AI/bot และโหมดเล่นคนเดียว
 - chat, voice chat และ moderation
 - ฐานข้อมูลถาวร ประวัติการแข่งขัน และ leaderboard
@@ -252,7 +253,8 @@ Endpoint: `GET /ws` พร้อม WebSocket upgrade
 
 | Message type | Payload สำคัญ |
 | --- | --- |
-| `create_room` | `playerName`, optional `clan`, optional `mapId` |
+| `create_room` | `playerName`, optional `clan`, optional `mapId`, optional `visibility` (ค่าเริ่มต้น `private`) |
+| `list_rooms` | — |
 | `join_room` | `roomCode`, `playerName`, optional `clan` |
 | `reconnect` | `roomCode`, `sessionToken` |
 | `select_clan` | `clan` |
@@ -274,6 +276,7 @@ Endpoint: `GET /ws` พร้อม WebSocket upgrade
 | `error` | รหัส error และข้อความภาษาไทย |
 | `room_closed` | แจ้งว่าห้องถูกปิด |
 | `pong` | ตอบ heartbeat |
+| `public_rooms` | รายการห้องสาธารณะที่ยังไม่เริ่มเกม มีที่ว่าง และหัวหน้าห้องออนไลน์ |
 
 Server ต้องส่ง state แยกต่อผู้รับ ห้าม broadcast object ที่มีข้อมูลลับครบชุดให้ทุกคน
 

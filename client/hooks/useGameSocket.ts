@@ -3,7 +3,9 @@ import type {
   ClanColor,
   ClientToServerMessage,
   MapId,
+  PublicRoomSummary,
   RoomLobbyState,
+  RoomVisibility,
   SanitizedGameState,
   ServerToClientMessage,
 } from '../../shared/types';
@@ -69,12 +71,13 @@ export interface UseGameSocketResult {
   playerId: string | null;
   roomCode: string | null;
   lobby: RoomLobbyState | null;
+  publicRooms: PublicRoomSummary[] | null;
   gameState: SanitizedGameState | null;
   errorMessage: string | null;
   infoMessage: string | null;
   clearError: () => void;
   clearInfo: () => void;
-  createRoom: (playerName: string, clan?: ClanColor, mapId?: MapId) => void;
+  createRoom: (playerName: string, clan?: ClanColor, mapId?: MapId, visibility?: RoomVisibility) => void;
   joinRoom: (roomCode: string, playerName: string, clan?: ClanColor) => void;
   selectClan: (clan: ClanColor) => void;
   selectMap: (mapId: MapId) => void;
@@ -93,6 +96,7 @@ export function useGameSocket(): UseGameSocketResult {
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [roomCode, setRoomCode] = useState<string | null>(null);
   const [lobby, setLobby] = useState<RoomLobbyState | null>(null);
+  const [publicRooms, setPublicRooms] = useState<PublicRoomSummary[] | null>(null);
   const [gameState, setGameState] = useState<SanitizedGameState | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -245,6 +249,9 @@ export function useGameSocket(): UseGameSocketResult {
             setInfoMessage(data.messageTh);
             break;
           }
+          case 'public_rooms':
+            setPublicRooms(data.rooms);
+            break;
           case 'pong':
             break;
         }
@@ -284,11 +291,22 @@ export function useGameSocket(): UseGameSocketResult {
     };
   }, []);
 
+  useEffect(() => {
+    if (status !== 'online' || lobby) {
+      setPublicRooms(null);
+      return;
+    }
+    const refreshRooms = () => sendMessage({ type: 'list_rooms' });
+    refreshRooms();
+    const timer = window.setInterval(refreshRooms, 5000);
+    return () => window.clearInterval(timer);
+  }, [status, lobby, sendMessage]);
+
   const createRoom = useCallback(
-    (playerName: string, clan?: ClanColor, mapId?: MapId) => {
+    (playerName: string, clan?: ClanColor, mapId?: MapId, visibility?: RoomVisibility) => {
       const trimmed = playerName.trim();
       pendingNameRef.current = trimmed;
-      sendMessage({ type: 'create_room', playerName: trimmed, clan, mapId });
+      sendMessage({ type: 'create_room', playerName: trimmed, clan, mapId, visibility });
     },
     [sendMessage]
   );
@@ -358,6 +376,7 @@ export function useGameSocket(): UseGameSocketResult {
     playerId,
     roomCode,
     lobby,
+    publicRooms,
     gameState,
     errorMessage,
     infoMessage,
