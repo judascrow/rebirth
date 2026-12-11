@@ -8,7 +8,9 @@
     "build": "vite build",
     "start": "bun server/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "audit:maps": "bun scripts/map-balance.ts",
+    "render:maps": "bun scripts/render-map-layout.ts"
   },
   "dependencies": {
     "@netlify/server": "0.1.6",

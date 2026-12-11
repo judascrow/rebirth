@@ -574,12 +574,13 @@ export function evaluateMissionCondition(
       const current = Math.min(foodCount, energyCount);
       return { current, target: condition.eachCount, completed: current >= condition.eachCount };
     }
+    case 'geothermal_tiles':
     case 'port_or_offshore_tiles': {
       let current = 0;
       for (const [sid, p] of Object.entries(placements)) {
         if (p.ownerId !== playerId) continue;
         const sp = spaceById.get(sid);
-        if (sp?.isPort || sp?.isOffshore) current++;
+        if (condition.type === 'geothermal_tiles' ? sp?.isGeothermal : sp?.isPort || sp?.isOffshore) current++;
       }
       return { current, target: condition.count, completed: current >= condition.count };
     }

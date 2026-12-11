@@ -20,7 +20,7 @@ export function getExpansionBonuses(
   const owns = (id: string) => placements[id]?.ownerId === ownerId;
 
   if (map.id === 'thailand') {
-    return map.spaces.filter((space) => space.isPort).flatMap(({ id, coord: { q, r } }) => {
+    return map.spaces.filter((space) => space.isCrossing).flatMap(({ id, coord: { q, r } }) => {
       const crossing = [hexKey(q - 1, r), id, hexKey(q + 1, r)];
       return crossing.includes(spaceId) && crossing.every(owns)
         ? [{ labelTh: 'เชื่อมท่าข้ามสองฝั่ง', points: 4, spaceIds: crossing }]

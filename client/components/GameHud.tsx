@@ -83,6 +83,7 @@ const missionAreas = {
   castle: { label: 'รอบปราสาท', color: '#c4bcae' },
   cathedral: { label: 'รอบอาสนวิหาร', color: '#d9c8e6' },
   port: { label: 'ท่าเรือ', color: '#abd4e5' },
+  geothermal: { label: 'สถานีความร้อนใต้พิภพ', color: terrainIconColors.energy },
   network: { label: 'หลายประเภทพื้นที่', color: '#dce9d5' },
 };
 
@@ -108,6 +109,8 @@ function getMissionAreas(condition: MissionCondition): (keyof typeof missionArea
       return ['cathedral'];
     case 'port_or_offshore_tiles':
       return ['port'];
+    case 'geothermal_tiles':
+      return ['geothermal'];
     default:
       return ['network'];
   }

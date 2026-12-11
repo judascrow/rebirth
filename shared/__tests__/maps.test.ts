@@ -3,10 +3,30 @@ import {
   IRELAND_PUBLIC_MISSIONS,
   IRELAND_ROUND_TOWER_TOKENS,
   SCOTLAND_SECRET_MISSIONS,
+  getSecretMissionDeck,
 } from '../cards';
-import { getConnectedComponent, getNeighborSpaceIds } from '../hex';
-import { IRELAND_MAP, SCOTLAND_MAP } from '../maps';
+import { getConnectedComponent, getNeighborCoords, getNeighborSpaceIds, hexKey } from '../hex';
+import { BOARD_MAPS, IRELAND_MAP, SCOTLAND_MAP } from '../maps';
+import { analyzeResourceLayout } from '../mapAnalysis';
 import type { BoardMap, HexSpace } from '../types';
+
+function exteriorWater(map: BoardMap) {
+  const occupied = new Set(map.spaces.map((space) => space.id));
+  const minQ = Math.min(...map.spaces.map((space) => space.coord.q)) - 1;
+  const maxQ = Math.max(...map.spaces.map((space) => space.coord.q)) + 1;
+  const minR = Math.min(...map.spaces.map((space) => space.coord.r)) - 1;
+  const maxR = Math.max(...map.spaces.map((space) => space.coord.r)) + 1;
+  const queue = [{ q: minQ, r: minR }];
+  const water = new Set([hexKey(minQ, minR)]);
+  for (const coord of queue) {
+    for (const next of getNeighborCoords(coord)) {
+      const id = hexKey(next.q, next.r);
+      if (next.q < minQ || next.q > maxQ || next.r < minR || next.r > maxR || occupied.has(id) || water.has(id)) continue;
+      water.add(id); queue.push(next);
+    }
+  }
+  return water;
+}
 
 function checkMapInvariants(map: BoardMap, expectedBlocked: number) {
   const spaceById = new Map<string, HexSpace>();
@@ -110,6 +130,150 @@ function checkMapInvariants(map: BoardMap, expectedBlocked: number) {
 }
 
 describe('Board Maps Invariants', () => {
+  for (const [mapId, blocked] of [['thailand', 26], ['iceland', 20], ['dubai', 26]] as const) {
+    const map = BOARD_MAPS[mapId];
+    it(`${mapId} redistributes its existing spaces into lateral peninsulas`, () => {
+      expect(map.spaces).toHaveLength({ thailand: 139, iceland: 135, dubai: 141 }[mapId]);
+      if (mapId === 'dubai') {
+        for (const group of map.settlementGroups.filter((group) => group.size === 4)) {
+          const cols = group.spaceIds.map((id) => map.spaces.find((space) => space.id === id)!)
+            .map((space) => space.coord.q + Math.floor(space.coord.r / 2));
+          expect(cols.every((col) => col <= -6) || cols.every((col) => col >= 6)).toBe(true);
+        }
+      }
+    });
+    if (mapId !== 'dubai') {
+      it(`${mapId} keeps every inherited mission and adapts its actual map targets`, () => {
+        const deck = getSecretMissionDeck(mapId);
+        expect(deck).toHaveLength(SCOTLAND_SECRET_MISSIONS.length + 1 + (mapId === 'iceland' ? 2 : 0));
+        expect(new Set(deck.map((card) => card.id)).size).toBe(deck.length);
+        const pairs = deck.filter((card) => card.condition.type === 'control_specific_castles');
+        expect(pairs).toHaveLength(4);
+        for (const card of pairs) {
+          if (card.condition.type !== 'control_specific_castles') continue;
+          expect(new Set(card.condition.castleIds).size).toBe(2);
+          for (const id of card.condition.castleIds) {
+            expect(map.spaces.some((space) => space.castleId === id)).toBe(true);
+          }
+        }
+        const coastal = deck.filter((card) => card.condition.type === 'port_or_offshore_tiles');
+        expect(coastal.map((card) => card.target).sort()).toEqual([3, 5]);
+        if (mapId === 'iceland') {
+          expect(deck.filter((card) => card.condition.type === 'geothermal_tiles').map((card) => card.target).sort()).toEqual([2, 3]);
+        }
+      });
+    }
+    it(`${mapId} preserves capacity, whole settlements, and access to landmarks in both board sizes`, () => {
+      checkMapInvariants(map, blocked);
+    });
+
+    for (const compact of [false, true]) {
+      const spaces = map.spaces.filter((space) => !compact || !space.blockedIn23P);
+      const byId = new Map(spaces.map((space) => [space.id, space]));
+      it(`${mapId} has playable projections on both sides in each board size (compact=${compact})`, () => {
+        const cols = spaces.map((space) => space.coord.q + Math.floor(space.coord.r / 2));
+        expect(Math.max(...cols) - Math.min(...cols) + 1).toBe(19);
+        expect(cols.some((col) => col <= -8)).toBe(true);
+        expect(cols.some((col) => col >= 8)).toBe(true);
+      });
+      it(`${mapId} keeps eight balanced ports on the exterior coast (compact=${compact})`, () => {
+        const ports = spaces.filter((space) => space.isPort);
+        const water = exteriorWater(map);
+        expect(ports).toHaveLength(8);
+        expect(ports.filter((space) => space.terrain === 'food')).toHaveLength(4);
+        expect(ports.filter((space) => space.terrain === 'energy')).toHaveLength(4);
+        for (const port of ports) {
+          expect(port.isCrossing).not.toBe(true);
+          expect(port.blockedIn23P).not.toBe(true);
+          expect(getNeighborCoords(port.coord).some((coord) => water.has(hexKey(coord.q, coord.r)))).toBe(true);
+        }
+      });
+      it(`${mapId} keeps every tile placement connected to the playable board (compact=${compact})`, () => {
+        const ids = spaces.filter((space) => ['food', 'energy', 'blank', 'settlement'].includes(space.terrain))
+          .map((space) => space.id);
+        const playable = new Set(ids);
+        expect(getConnectedComponent(ids[0], byId, (id) => playable.has(id))).toHaveLength(ids.length);
+      });
+      it(`${mapId} breaks scoring routes into small regions, including every flexible space (compact=${compact})`, () => {
+        const food = analyzeResourceLayout(map, 'food', compact);
+        const energy = analyzeResourceLayout(map, 'energy', compact);
+        expect(Math.abs(food.capacity - energy.capacity)).toBeLessThanOrEqual(4);
+        for (const layout of [food, energy]) {
+          expect(layout.networks[0]).toBe(7); // Retain the seven-tile missions.
+          expect(layout.networks.filter((size) => size >= 3).length).toBeGreaterThanOrEqual(3);
+          expect(layout.longestStraight).toBeLessThanOrEqual(4);
+          expect(layout.farmScoreCeiling9).toBeLessThanOrEqual(31);
+          expect(layout.farmScoreCeiling12).toBeLessThanOrEqual(43);
+        }
+      });
+
+      if (mapId === 'thailand') {
+        it(`allows either resource to compete for every river crossing (compact=${compact})`, () => {
+          const crossings = spaces.filter((space) => space.isCrossing);
+          expect(crossings).toHaveLength(3);
+          for (const crossing of crossings) {
+            expect(crossing.isPort).not.toBe(true);
+            const { q, r } = crossing.coord;
+            for (const id of [hexKey(q - 1, r), crossing.id, hexKey(q + 1, r)]) {
+              expect(byId.get(id)?.terrain).toBe('blank');
+            }
+          }
+        });
+      }
+      if (mapId === 'iceland') {
+        it(`separates geothermal stations into two pairs reachable within seven tiles (compact=${compact})`, () => {
+          const stations = spaces.filter((space) => space.isGeothermal);
+          expect(stations).toHaveLength(4);
+          for (const station of stations) {
+            const seen = new Set([station.id]);
+            const queue = [{ id: station.id, tiles: 1 }];
+            let reachable = false;
+            for (const { id, tiles } of queue) {
+              if (id !== station.id && byId.get(id)?.isGeothermal) { reachable = true; break; }
+              if (tiles === 7) continue;
+              for (const neighbor of getNeighborSpaceIds(id, byId)) {
+                const terrain = byId.get(neighbor)!.terrain;
+                if (!seen.has(neighbor) && (terrain === 'energy' || terrain === 'blank')) {
+                  seen.add(neighbor);
+                  queue.push({ id: neighbor, tiles: tiles + 1 });
+                }
+              }
+            }
+            expect(reachable).toBe(true);
+          }
+          const stationNetworks = new Set(stations.map((station) =>
+            getConnectedComponent(station.id, byId, (id) => ['energy', 'blank'].includes(byId.get(id)?.terrain ?? ''))
+              .filter((id) => byId.get(id)?.isGeothermal).sort().join('|')
+          ));
+          expect(stationNetworks.size).toBe(2);
+          for (const network of stationNetworks) expect(network.split('|')).toHaveLength(2);
+        });
+      }
+      if (mapId === 'dubai') {
+        it(`offers mixed supplies to at least half the building sites (compact=${compact})`, () => {
+          const sites = spaces.filter((space) => space.terrain === 'settlement');
+          const mixed = sites.filter((site) => {
+            const neighbors = getNeighborSpaceIds(site.id, byId).map((id) => byId.get(id)!);
+            return neighbors.some((space) => space.terrain === 'food' || space.terrain === 'blank') &&
+              neighbors.some((space) => space.terrain === 'energy' || space.terrain === 'blank') &&
+              // Two distinct supplier spaces are needed to own both resource kinds.
+              neighbors.filter((space) => ['food', 'energy', 'blank'].includes(space.terrain)).length >= 2;
+          });
+          expect(mixed.length).toBeGreaterThanOrEqual(Math.ceil(sites.length / 2));
+        });
+      }
+    }
+
+    it(`${mapId} never deals a port mission requiring more ports than the compact board contains`, () => {
+      const ports = map.spaces.filter((space) => !space.blockedIn23P && (space.isPort || space.isOffshore)).length;
+      for (const mission of getSecretMissionDeck(mapId)) {
+        if (mission.condition.type === 'port_or_offshore_tiles') {
+          expect(mission.condition.count).toBeLessThanOrEqual(ports);
+        }
+      }
+    });
+  }
+
   it('Scotland map satisfies all capacity, landmark, and settlement invariants', () => {
     checkMapInvariants(SCOTLAND_MAP, 32);
 
@@ -158,9 +322,8 @@ describe('Board Maps Invariants', () => {
     expect(sizes.has(4)).toBe(true);
   });
 
-  it('Mission decks and Round Tower tokens match official counts and have Thai labels', () => {
-    expect(SCOTLAND_SECRET_MISSIONS.length).toBeGreaterThanOrEqual(24);
-    expect(SCOTLAND_SECRET_MISSIONS.length).toBeLessThanOrEqual(32);
+  it('Mission decks and Round Tower tokens match implemented local counts and have Thai labels', () => {
+    expect(SCOTLAND_SECRET_MISSIONS.length).toBe(28);
     expect(IRELAND_PUBLIC_MISSIONS.length).toBe(12);
     expect(IRELAND_ROUND_TOWER_TOKENS.length).toBe(14);
 

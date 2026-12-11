@@ -6,11 +6,13 @@ import {
   evaluateMissionCondition,
   getLegalSpaces,
   getMissionProgress,
+  isSpacePlayableForTile,
   previewMove,
   sanitizeStateForPlayer,
 } from '../engine';
-import { getNeighborSpaceIds } from '../hex';
-import { IRELAND_MAP, SCOTLAND_MAP } from '../maps';
+import { getAllConnectedComponents, getNeighborSpaceIds, hexKey } from '../hex';
+import { analyzeResourceLayout } from '../mapAnalysis';
+import { BOARD_MAPS, IRELAND_MAP, SCOTLAND_MAP } from '../maps';
 import type { GameState, HexSpace } from '../types';
 
 function makeSpaceMap(spaces: HexSpace[]) {
@@ -20,6 +22,49 @@ function makeSpaceMap(spaces: HexSpace[]) {
 }
 
 describe('Rebirth Game Engine', () => {
+  it('awards coastal port points and mission progress separately from river crossings', () => {
+    for (const mapId of ['thailand', 'iceland', 'dubai'] as const) {
+      for (const kind of ['food', 'energy'] as const) {
+        const port = BOARD_MAPS[mapId].spaces.find((space) => space.isPort && space.terrain === kind)!;
+        const state = createInitialGameState({
+          roomCode: 'COAST', mapId, seed: 42,
+          players: [{ id: 'p1', name: 'A', clan: 'red' }, { id: 'p2', name: 'B', clan: 'blue' }],
+        });
+        state.players.p1.handTile = { id: 'port', kind, value: 1 };
+        const preview = previewMove(state, 'p1', port.id);
+        expect(preview.isLegal).toBe(true);
+        expect(preview.portOrOffshorePoints).toBe(1);
+        expect(preview.mapBonuses ?? []).toEqual([]);
+        const next = applyMove(state, 'p1', port.id);
+        expect(next.actionLog[0].scoreAwards?.filter((award) => award.category === 'coastal'))
+          .toEqual([{ playerId: 'p1', category: 'coastal', points: 1 }]);
+        expect(evaluateMissionCondition({ type: 'port_or_offshore_tiles', count: 1 }, next, 'p1').completed).toBe(true);
+      }
+    }
+  });
+
+  it('counts only the player\'s occupied geothermal stations toward Iceland station missions', () => {
+    const state = createInitialGameState({
+      roomCode: 'STATIONS', mapId: 'iceland', seed: 42,
+      players: [{ id: 'p1', name: 'A', clan: 'red' }, { id: 'p2', name: 'B', clan: 'blue' }],
+    });
+    const stations = BOARD_MAPS.iceland.spaces.filter((space) => space.isGeothermal);
+    const ordinary = BOARD_MAPS.iceland.spaces.find((space) => space.terrain === 'energy' && !space.isGeothermal)!;
+    for (const space of [stations[0], ordinary]) {
+      state.boardPlacements[space.id] = {
+        tile: { id: space.id, kind: 'energy', value: 1 }, ownerId: 'p1', clan: 'red', placedTurn: 1,
+      };
+    }
+    state.boardPlacements[stations[1].id] = {
+      tile: { id: stations[1].id, kind: 'energy', value: 1 }, ownerId: 'p2', clan: 'blue', placedTurn: 2,
+    };
+    const condition = { type: 'geothermal_tiles', count: 2 } as const;
+    expect(evaluateMissionCondition(condition, state, 'p1')).toEqual({ current: 1, target: 2, completed: false });
+    state.boardPlacements[stations[1].id].ownerId = 'p1';
+    state.boardPlacements[stations[1].id].clan = 'red';
+    expect(evaluateMissionCondition(condition, state, 'p1')).toEqual({ current: 2, target: 2, completed: true });
+  });
+
   it('scores only tiles in incomplete settlements at game end on both maps', () => {
     for (const map of [SCOTLAND_MAP, IRELAND_MAP]) {
       const state = createInitialGameState({
@@ -565,7 +610,7 @@ describe('Rebirth Game Engine', () => {
     const cases = [
       { mapId: 'thailand', target: '0,0', kind: 'food', supports: [['-1,0', 'food'], ['1,0', 'food']], points: 4 },
       { mapId: 'iceland', target: '4,-4', kind: 'energy', supports: [
-        ['0,-4', 'energy'], ['1,-4', 'energy'], ['2,-4', 'energy'],
+        ['2,-4', 'energy'],
         ['3,-4', 'energy'], ['4,-3', 'energy'], ['5,-3', 'energy'],
       ], points: 4 },
       { mapId: 'dubai', target: '0,-4', kind: 'settlement', supports: [['1,-4', 'food'], ['1,-5', 'energy']], points: 3 },
@@ -583,6 +628,10 @@ describe('Rebirth Game Engine', () => {
       });
       state.players.p1.handTile = { id: 'new', kind, value: 1 };
       for (const [spaceId, supportKind] of supports) {
+        expect(isSpacePlayableForTile(
+          BOARD_MAPS[mapId].spaces.find((space) => space.id === spaceId)!,
+          { id: spaceId, kind: supportKind, value: 1 }, new Set(state.blockedSpaceIds), state.boardPlacements
+        ).ok).toBe(true);
         state.boardPlacements[spaceId] = {
           ownerId: 'p1', clan: 'red', placedTurn: 1,
           tile: { id: spaceId, kind: supportKind, value: 1 },
@@ -596,6 +645,76 @@ describe('Rebirth Game Engine', () => {
       expect(next.players.p1.score).toBe(preview.totalPointsForActivePlayer);
       expect(next.actionLog[0].scoreAwards?.filter((award) => award.category === 'mapBonus'))
         .toEqual([{ playerId: 'p1', category: 'mapBonus', points }]);
+    }
+  });
+
+  it('limits uncontested repeated farm scoring through the layout using the actual preview rules', () => {
+    for (const mapId of ['thailand', 'iceland', 'dubai'] as const) {
+      const map = BOARD_MAPS[mapId];
+      for (const compact of [false, true]) {
+        const byId = new Map(map.spaces.map((space) => [space.id, space]));
+        for (const kind of ['food', 'energy'] as const) {
+          const eligible = new Set(map.spaces.filter((space) => (!compact || !space.blockedIn23P) &&
+            (space.terrain === kind || space.terrain === 'blank')).map((space) => space.id));
+          const regions = getAllConnectedComponents([...eligible], byId, (id) => eligible.has(id))
+            .sort((a, b) => b.length - a.length);
+          for (const budget of [9, 12]) {
+            const state = createInitialGameState({
+              roomCode: 'GROWTH', mapId, seed: 42,
+              players: (compact ? ['red', 'blue'] as const : ['red', 'blue', 'yellow', 'purple'] as const)
+                .map((clan, i) => ({ id: `p${i + 1}`, name: `P${i + 1}`, clan })),
+            });
+            let remaining = budget;
+            let points = 0;
+            for (const region of regions) {
+              for (const spaceId of region.slice(0, remaining)) {
+                const tile = { id: spaceId, kind, value: 1 } as const;
+                state.players.p1.handTile = tile;
+                const preview = previewMove(state, 'p1', spaceId);
+                expect(preview.isLegal).toBe(true);
+                expect(preview.farmClusterPoints).toBeLessThanOrEqual(7);
+                points += preview.farmClusterPoints;
+                state.boardPlacements[spaceId] = { tile, ownerId: 'p1', clan: 'red', placedTurn: budget - remaining + 1 };
+                remaining--;
+              }
+              if (!remaining) break;
+            }
+            const layout = analyzeResourceLayout(map, kind, compact);
+            expect(remaining).toBe(0);
+            expect(points).toBe(budget === 9 ? layout.farmScoreCeiling9 : layout.farmScoreCeiling12);
+          }
+        }
+      }
+    }
+  });
+
+  it('awards Thai crossings to either resource regardless of which of the three spaces is completed last', () => {
+    for (const kind of ['food', 'energy'] as const) {
+      for (const r of [-4, 0, 4]) {
+        const q = -Math.floor(r / 2);
+        const crossing = [hexKey(q - 1, r), hexKey(q, r), hexKey(q + 1, r)];
+        for (const target of crossing) {
+          const state = createInitialGameState({
+            roomCode: 'CROSSING', mapId: 'thailand', seed: 1,
+            players: [{ id: 'p1', name: 'A', clan: 'red' }, { id: 'p2', name: 'B', clan: 'blue' }],
+          });
+          state.players.p1.handTile = { id: 'last', kind, value: 1 };
+          for (const id of crossing.filter((id) => id !== target)) {
+            state.boardPlacements[id] = {
+              ownerId: 'p1', clan: 'red', placedTurn: 1,
+              tile: { id, kind, value: 1 },
+            };
+          }
+          const preview = previewMove(state, 'p1', target);
+          expect(preview.isLegal).toBe(true);
+          expect(preview.mapBonuses?.map((bonus) => bonus.points)).toEqual([4]);
+          expect(preview.portOrOffshorePoints).toBe(0);
+          const next = applyMove(state, 'p1', target);
+          expect(next.actionLog[0].scoreAwards?.filter((award) => award.category === 'mapBonus'))
+            .toEqual([{ playerId: 'p1', category: 'mapBonus', points: 4 }]);
+          expect(evaluateMissionCondition({ type: 'port_or_offshore_tiles', count: 1 }, next, 'p1').current).toBe(0);
+        }
+      }
     }
   });
 });

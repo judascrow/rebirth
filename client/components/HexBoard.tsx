@@ -38,7 +38,7 @@ export interface HexBoardProps {
 }
 
 const HEX_RADIUS = 36;
-const MIN_ZOOM = 0.45;
+const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 2.8;
 
 /** Maps HEX_DIRECTIONS index -> pointy-top hex vertex pair [vA, vB] */
@@ -603,11 +603,8 @@ export const HexBoard: React.FC<HexBoardProps> = ({
       round_tower: 'หอคอยกลม',
     };
     const extras: string[] = [];
-    if (space.isPort) {
-      extras.push(boardMap.id === 'thailand'
-        ? `ท่าข้าม +1 คะแนน · ${EXPANSION_PLACEMENT_RULES_TH.thailand}`
-        : 'ท่าเรือ +1 คะแนน');
-    }
+    if (space.isPort) extras.push('ท่าเรือ +1 คะแนน');
+    if (space.isCrossing) extras.push(EXPANSION_PLACEMENT_RULES_TH.thailand);
     if (space.isGeothermal) extras.push(EXPANSION_PLACEMENT_RULES_TH.iceland);
     if (space.isOffshore) extras.push('นอกชายฝั่ง +1 คะแนน');
     if (space.isHillOfTara) extras.push('เนินเขาทารา (สำคัญในการตัดสินเสมอ)');

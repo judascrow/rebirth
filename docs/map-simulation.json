@@ -1,0 +1,672 @@
+{
+  "totalGames": 288,
+  "seedsPerScenario": 32,
+  "layouts": [
+    {
+      "mapId": "thailand",
+      "players": 2,
+      "food": {
+        "capacity": 41,
+        "networks": [
+          7,
+          7,
+          7,
+          7,
+          3,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 4,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "energy": {
+        "capacity": 42,
+        "networks": [
+          7,
+          7,
+          7,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "spaces": 113,
+      "columns": 19,
+      "ports": 8,
+      "riverCrossings": 3,
+      "settlement": 28,
+      "blocked": 26
+    },
+    {
+      "mapId": "thailand",
+      "players": 3,
+      "food": {
+        "capacity": 41,
+        "networks": [
+          7,
+          7,
+          7,
+          7,
+          3,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 4,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "energy": {
+        "capacity": 42,
+        "networks": [
+          7,
+          7,
+          7,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "spaces": 113,
+      "columns": 19,
+      "ports": 8,
+      "riverCrossings": 3,
+      "settlement": 28,
+      "blocked": 26
+    },
+    {
+      "mapId": "thailand",
+      "players": 4,
+      "food": {
+        "capacity": 51,
+        "networks": [
+          7,
+          7,
+          7,
+          7,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 4,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "energy": {
+        "capacity": 51,
+        "networks": [
+          7,
+          7,
+          7,
+          5,
+          4,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 4,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "spaces": 139,
+      "columns": 19,
+      "ports": 8,
+      "riverCrossings": 3,
+      "settlement": 36,
+      "blocked": 0
+    },
+    {
+      "mapId": "iceland",
+      "players": 2,
+      "food": {
+        "capacity": 38,
+        "networks": [
+          7,
+          7,
+          5,
+          4,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "energy": {
+        "capacity": 39,
+        "networks": [
+          7,
+          6,
+          4,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "spaces": 115,
+      "columns": 19,
+      "ports": 8,
+      "riverCrossings": 0,
+      "settlement": 30,
+      "blocked": 20
+    },
+    {
+      "mapId": "iceland",
+      "players": 3,
+      "food": {
+        "capacity": 38,
+        "networks": [
+          7,
+          7,
+          5,
+          4,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "energy": {
+        "capacity": 39,
+        "networks": [
+          7,
+          6,
+          4,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "spaces": 115,
+      "columns": 19,
+      "ports": 8,
+      "riverCrossings": 0,
+      "settlement": 30,
+      "blocked": 20
+    },
+    {
+      "mapId": "iceland",
+      "players": 4,
+      "food": {
+        "capacity": 45,
+        "networks": [
+          7,
+          7,
+          6,
+          5,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "energy": {
+        "capacity": 46,
+        "networks": [
+          7,
+          7,
+          6,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 4,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "spaces": 135,
+      "columns": 19,
+      "ports": 8,
+      "riverCrossings": 0,
+      "settlement": 36,
+      "blocked": 0
+    },
+    {
+      "mapId": "dubai",
+      "players": 2,
+      "food": {
+        "capacity": 39,
+        "networks": [
+          7,
+          6,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "energy": {
+        "capacity": 40,
+        "networks": [
+          7,
+          5,
+          4,
+          4,
+          4,
+          3,
+          3,
+          3,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "spaces": 115,
+      "columns": 19,
+      "ports": 8,
+      "riverCrossings": 0,
+      "settlement": 33,
+      "blocked": 26
+    },
+    {
+      "mapId": "dubai",
+      "players": 3,
+      "food": {
+        "capacity": 39,
+        "networks": [
+          7,
+          6,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "energy": {
+        "capacity": 40,
+        "networks": [
+          7,
+          5,
+          4,
+          4,
+          4,
+          3,
+          3,
+          3,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "spaces": 115,
+      "columns": 19,
+      "ports": 8,
+      "riverCrossings": 0,
+      "settlement": 33,
+      "blocked": 26
+    },
+    {
+      "mapId": "dubai",
+      "players": 4,
+      "food": {
+        "capacity": 49,
+        "networks": [
+          7,
+          6,
+          4,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "energy": {
+        "capacity": 48,
+        "networks": [
+          7,
+          5,
+          4,
+          4,
+          4,
+          3,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1
+        ],
+        "longestStraight": 3,
+        "farmScoreCeiling9": 31,
+        "farmScoreCeiling12": 43
+      },
+      "spaces": 141,
+      "columns": 19,
+      "ports": 8,
+      "riverCrossings": 0,
+      "settlement": 41,
+      "blocked": 0
+    }
+  ],
+  "results": [
+    {
+      "mapId": "thailand",
+      "players": 2,
+      "seeds": 32,
+      "policy": "immediate-score greedy; rotated ties; tied top scores share wins",
+      "meanScoreBySeat": [
+        135.3,
+        132
+      ],
+      "winShareBySeat": [
+        0.469,
+        0.531
+      ],
+      "meanDiscardedTiles": 0
+    },
+    {
+      "mapId": "thailand",
+      "players": 3,
+      "seeds": 32,
+      "policy": "immediate-score greedy; rotated ties; tied top scores share wins",
+      "meanScoreBySeat": [
+        94.7,
+        98.3,
+        93.1
+      ],
+      "winShareBySeat": [
+        0.344,
+        0.359,
+        0.297
+      ],
+      "meanDiscardedTiles": 0
+    },
+    {
+      "mapId": "thailand",
+      "players": 4,
+      "seeds": 32,
+      "policy": "immediate-score greedy; rotated ties; tied top scores share wins",
+      "meanScoreBySeat": [
+        89.7,
+        89.4,
+        87.1,
+        94.1
+      ],
+      "winShareBySeat": [
+        0.25,
+        0.172,
+        0.188,
+        0.391
+      ],
+      "meanDiscardedTiles": 0
+    },
+    {
+      "mapId": "iceland",
+      "players": 2,
+      "seeds": 32,
+      "policy": "immediate-score greedy; rotated ties; tied top scores share wins",
+      "meanScoreBySeat": [
+        131.4,
+        121.4
+      ],
+      "winShareBySeat": [
+        0.672,
+        0.328
+      ],
+      "meanDiscardedTiles": 0
+    },
+    {
+      "mapId": "iceland",
+      "players": 3,
+      "seeds": 32,
+      "policy": "immediate-score greedy; rotated ties; tied top scores share wins",
+      "meanScoreBySeat": [
+        94.8,
+        97.7,
+        88.9
+      ],
+      "winShareBySeat": [
+        0.375,
+        0.5,
+        0.125
+      ],
+      "meanDiscardedTiles": 0
+    },
+    {
+      "mapId": "iceland",
+      "players": 4,
+      "seeds": 32,
+      "policy": "immediate-score greedy; rotated ties; tied top scores share wins",
+      "meanScoreBySeat": [
+        87.1,
+        85.6,
+        85.3,
+        87.9
+      ],
+      "winShareBySeat": [
+        0.219,
+        0.219,
+        0.219,
+        0.344
+      ],
+      "meanDiscardedTiles": 0
+    },
+    {
+      "mapId": "dubai",
+      "players": 2,
+      "seeds": 32,
+      "policy": "immediate-score greedy; rotated ties; tied top scores share wins",
+      "meanScoreBySeat": [
+        138.1,
+        129.9
+      ],
+      "winShareBySeat": [
+        0.656,
+        0.344
+      ],
+      "meanDiscardedTiles": 0
+    },
+    {
+      "mapId": "dubai",
+      "players": 3,
+      "seeds": 32,
+      "policy": "immediate-score greedy; rotated ties; tied top scores share wins",
+      "meanScoreBySeat": [
+        102.1,
+        100.9,
+        99.8
+      ],
+      "winShareBySeat": [
+        0.453,
+        0.297,
+        0.25
+      ],
+      "meanDiscardedTiles": 0
+    },
+    {
+      "mapId": "dubai",
+      "players": 4,
+      "seeds": 32,
+      "policy": "immediate-score greedy; rotated ties; tied top scores share wins",
+      "meanScoreBySeat": [
+        97,
+        95.4,
+        93.5,
+        94.8
+      ],
+      "winShareBySeat": [
+        0.391,
+        0.188,
+        0.234,
+        0.188
+      ],
+      "meanDiscardedTiles": 0
+    }
+  ]
+}

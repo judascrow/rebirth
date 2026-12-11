@@ -1,14 +1,16 @@
-import { IRELAND_MAP } from './maps';
+import { getBoardMap, IRELAND_MAP } from './maps';
 import { hexKey } from './hex';
 import type { MapId, PublicMissionCard, RoundTowerToken, SecretMissionCard } from './types';
 
 const expansionMissions = {
   thailand: {
+    points: 6,
     titleTh: 'เชื่อมสองฝั่งเจ้าพระยา',
     descriptionTh: 'ครองทุ่งฝั่งตะวันตกและทุ่งฝั่งตะวันออกให้เชื่อมกันด้วยไทล์ของคุณ',
     spaceIds: [hexKey(-1, 0), hexKey(1, 0)],
   },
   iceland: {
+    points: 12,
     titleTh: 'วงจรพลังงานรอบเกาะ',
     descriptionTh: 'ครองลานพลังงานฝั่งตะวันตกและฝั่งตะวันออกให้เชื่อมกันด้วยไทล์ของคุณ',
     spaceIds: [hexKey(0, -4), hexKey(3, 4)],
@@ -20,22 +22,55 @@ export function getSecretMissionDeck(mapId: MapId): SecretMissionCard[] {
   if (mapId === 'scotland') return SCOTLAND_SECRET_MISSIONS;
   if (mapId === 'dubai') return DUBAI_MISSIONS;
   const { spaceIds, ...mission } = expansionMissions[mapId];
+  const castles = getBoardMap(mapId).spaces.filter((space) => space.castleId);
+  const castleMissions = SCOTLAND_SECRET_MISSIONS.filter((card) => card.condition.type === 'control_specific_castles');
+  const castlePairs = [[0, 1], [2, 3], [1, 4], [0, castles.length - 1]];
   return [
     {
       ...mission,
       id: `${mapId}-connect-land`,
-      points: 12,
       target: spaceIds.length,
       condition: { type: 'connect_spaces', spaceIds },
     },
-    ...SCOTLAND_SECRET_MISSIONS.filter(({ condition }) =>
-      condition.type !== 'control_specific_castles' && condition.type !== 'adjacent_to_space'
-    ),
+    // Keep every card, adapting its targets to the locations that exist on this map.
+    ...SCOTLAND_SECRET_MISSIONS.map((card): SecretMissionCard => {
+      if (card.condition.type === 'control_specific_castles') {
+        const index = castleMissions.indexOf(card);
+        const [a, b] = castlePairs[index].map((position) => castles[position]);
+        if (!a?.castleId || !b?.castleId) throw new Error(`Missing castle pair for ${mapId}/${card.id}`);
+        return {
+          ...card,
+          id: `${mapId}-${card.id}`,
+          titleTh: ['ผู้พิทักษ์ป้อมคู่', 'พันธมิตรสองป้อม', 'ผู้เฝ้าแนวป้องกัน', 'เครือข่ายป้อมชายแดน'][index],
+          descriptionTh: `ควบคุม${a.nameTh}และ${b.nameTh}เมื่อจบเกม`,
+          condition: { type: 'control_specific_castles', castleIds: [a.castleId, b.castleId] },
+        };
+      }
+      if (card.condition.type === 'port_or_offshore_tiles') {
+        const count = card.condition.count;
+        return {
+          ...card,
+          id: `${mapId}-${card.id}`,
+          titleTh: count === 3 ? 'นักเดินเรือชายฝั่ง' : mapId === 'thailand' ? 'เจ้าท่าแห่งเจ้าพระยา' : 'เจ้าท่าแห่งไอซ์แลนด์',
+          descriptionTh: `วางไทล์บนท่าเรือชายฝั่งอย่างน้อย ${count} แห่ง`,
+          condition: { type: 'port_or_offshore_tiles', count },
+        };
+      }
+      return card;
+    }),
+    ...(mapId === 'iceland' ? [2, 3].map((count): SecretMissionCard => ({
+      id: `iceland-stations-${count}`,
+      titleTh: count === 2 ? 'ผู้บุกเบิกความร้อนใต้พิภพ' : 'ผู้ดูแลสถานีรอบเกาะ',
+      descriptionTh: `วางไทล์พลังงานบนสถานีความร้อนใต้พิภพอย่างน้อย ${count} แห่ง`,
+      points: count === 2 ? 6 : 10,
+      target: count,
+      condition: { type: 'geothermal_tiles', count },
+    })) : []),
   ];
 }
 
 const DUBAI_MISSIONS: SecretMissionCard[] = [
-  { id: 'dubai-link', titleTh: 'เส้นทางจากเหมืองสู่บ่อน้ำมัน', descriptionTh: 'ครองแหล่งแร่ฝั่งตะวันตกและแหล่งน้ำมันฝั่งตะวันออกให้เชื่อมกันด้วยไทล์ของคุณ', points: 12, target: 2, condition: { type: 'connect_spaces', spaceIds: [hexKey(0, -2), hexKey(2, -2)] } },
+  { id: 'dubai-link', titleTh: 'เส้นทางจากเหมืองสู่บ่อน้ำมัน', descriptionTh: 'ครองแหล่งแร่ฝั่งตะวันตกและแหล่งน้ำมันฝั่งตะวันออกให้เชื่อมกันด้วยไทล์ของคุณ', points: 6, target: 2, condition: { type: 'connect_spaces', spaceIds: [hexKey(0, -2), hexKey(2, -2)] } },
   { id: 'dubai-mines', titleTh: 'แนวเหมืองแร่', descriptionTh: 'เชื่อมเหมืองแร่ของคุณให้ได้อย่างน้อย 5 ช่อง', points: 8, target: 5, condition: { type: 'farm_cluster_size', kind: 'food', minSize: 5 } },
   { id: 'dubai-oil', titleTh: 'แหล่งน้ำมันใหญ่', descriptionTh: 'เชื่อมบ่อน้ำมันของคุณให้ได้อย่างน้อย 5 ช่อง', points: 8, target: 5, condition: { type: 'farm_cluster_size', kind: 'energy', minSize: 5 } },
   { id: 'dubai-mixed', titleTh: 'ผู้พัฒนาทรัพยากร', descriptionTh: 'วางเหมืองแร่และบ่อน้ำมันอย่างละ 6 ไทล์', points: 9, target: 6, condition: { type: 'balanced_farms', eachCount: 6 } },

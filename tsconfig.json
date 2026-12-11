@@ -16,5 +16,5 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["shared", "server", "client", "netlify/server", "vite.config.ts"]
+  "include": ["shared", "server", "client", "scripts", "netlify/server", "vite.config.ts"]
 }

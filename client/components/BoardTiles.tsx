@@ -241,7 +241,17 @@ export const EmptyHexArtwork: React.FC<EmptyHexArtworkProps> = ({ space, radius,
             fontWeight={700}
             fill="#FFFFFF"
           >
-            {mapId === 'thailand' ? 'ท่าข้าม +1' : 'ท่าเรือ +1'}
+            ท่าเรือ +1
+          </text>
+        </g>
+      )}
+
+      {space.isCrossing && (
+        <g transform={`translate(0, ${14 * s})`}>
+          <rect x={-22 * s} y={-5.5 * s} width={44 * s} height={11 * s} rx={5 * s}
+            fill="#43664C" stroke="#D7E8D9" strokeWidth={0.9} />
+          <text x={0} y={2.4 * s} textAnchor="middle" fontSize={7.2 * s} fontWeight={700} fill="#FFFFFF">
+            จุดข้ามแม่น้ำ
           </text>
         </g>
       )}

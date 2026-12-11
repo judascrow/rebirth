@@ -37,6 +37,7 @@ export interface HexSpace {
   roundTowerId?: string;
   blockedIn23P?: boolean;
   isPort?: boolean;
+  isCrossing?: boolean;
   isGeothermal?: boolean;
   isOffshore?: boolean;
   isLandmark?: boolean;
@@ -139,6 +140,7 @@ export type MissionCondition =
   | { type: 'total_tiles_kind'; kind: 'food' | 'energy' | 'settlement'; count: number }
   | { type: 'balanced_farms'; eachCount: number }
   | { type: 'port_or_offshore_tiles'; count: number }
+  | { type: 'geothermal_tiles'; count: number }
   | { type: 'connected_network_size'; minSize: number }
   | { type: 'connect_spaces'; spaceIds: string[] }
   | { type: 'settlement_sole_control'; count: number }
